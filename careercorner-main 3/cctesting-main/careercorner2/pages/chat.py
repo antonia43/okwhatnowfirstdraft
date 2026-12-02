@@ -4,6 +4,7 @@ All the thinking lives in services/chat_engine.py. This page only draws the conv
 the map for university searches, and the buttons.
 """
 import base64
+import uuid
 import json
 import traceback
 import zlib
@@ -37,6 +38,7 @@ def start_new_chat():
 def _init():
     ss = st.session_state
     ss.setdefault("chat_session", {})
+    ss.chat_session.setdefault("trace_session", uuid.uuid4().hex)
     ss.setdefault("conversation_id", None)
     ss.setdefault("chat_tag", h.GENERAL)
     ss.setdefault("chat_first", "")
