@@ -137,6 +137,6 @@ def get_redirect_uri():
     )
     
     if is_cloud:
-        return "https://careercorner.streamlit.app"
+        return "https://okwhatnowtesting1.streamlit.app"
     else:
         return "http://localhost:8501"

@@ -9,7 +9,7 @@ generate() method.
 import json
 import time
 
-from services import chat_functions
+from services import chat_functions, tracing
 
 MODEL_NAME = "gemini-3.8-flash"
 MAX_ROUNDS = 6
@@ -166,7 +166,7 @@ class GeminiAdapter:
         return {"text": text.strip(), "calls": calls, "raw": content}
 
 
-def run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS):
+def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS):
     """One student message in, one answer out.
 
     history : earlier turns as [{"role": "user" | "assistant", "content": str}]
@@ -189,15 +189,33 @@ def run_turn(adapter, history, user_text, user_id, session, image=None, max_roun
     decls = declarations()
     events = []
     for _ in range(max_rounds):
-        reply = adapter.generate(messages, system, decls)
+        with tracing.span("model_call", as_type="generation", model=getattr(adapter, "model", MODEL_NAME),
+                          input=messages[-1]) as generation:
+            reply = adapter.generate(messages, system, decls)
+            generation.update(output=reply.get("text") or reply.get("calls"))
         if not reply["calls"]:
             return {"text": reply["text"] or "Sorry, I didn't catch that. Could you say it another way?", "events": events}
         messages.append({"raw": reply["raw"]} if reply.get("raw") is not None else
                         {"role": "model", "parts": [{"function_call": c} for c in reply["calls"]]})
         responses = []
         for call in reply["calls"]:
-            outcome = chat_functions.call_function(call["name"], call["args"], user_id, session)
+            with tracing.span(call["name"], input=call["args"]) as step:
+                outcome = chat_functions.call_function(call["name"], call["args"], user_id, session)
+                step.update(output=outcome, level="DEFAULT" if outcome.get("ok") else "ERROR")
             events.append({"name": call["name"], "args": call["args"], **outcome})
             responses.append({"function_response": {"name": call["name"], "response": outcome}})
         messages.append({"role": "user", "parts": responses})
     return {"text": "I got a bit tangled up on that one. Could you try asking again, maybe in smaller steps?", "events": events}
+
+
+def run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS):
+    """One student message in, one answer out (see _run_turn), with one trace per message when tracing is on."""
+    with tracing.span("chat_turn", input=user_text,
+                      metadata={"prompt_version": tracing.prompt_version(SYSTEM_PROMPT), "has_file": bool(image)}) as turn:
+        tracing.update_trace(user_id=str(user_id), session_id=(session or {}).get("trace_session"),
+                             tags=["guest" if chat_functions.is_guest(user_id) else "student"])
+        out = _run_turn(adapter, history, user_text, user_id, session, image=image, max_rounds=max_rounds)
+        turn.update(output=out["text"], metadata={"functions": [e["name"] for e in out["events"]],
+                                                  "errors": [e["name"] for e in out["events"] if not e.get("ok")]})
+    tracing.flush()
+    return out
