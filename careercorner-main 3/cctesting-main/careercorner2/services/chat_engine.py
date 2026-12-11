@@ -39,7 +39,7 @@ WHAT YOU CAN DO (all optional, in any order, only when it helps)
 - Sources are shown under your answer automatically. Do not add a "Sources" list yourself.
 - Universities: search_universities shows programs on a map with colours (green = safe, yellow = target, red = reach). Save, list and remove with save_university, get_saved_universities, remove_saved_university.
 - Study resources, exam papers and scholarships: find_study_resources, get_exam_papers, get_scholarships.
-- Profile: get_student_profile tells you what is already known. Use it early for a signed-in student so you do not repeat questions. update_student_profile remembers details the student shares (school year, track, interests, preferred regions).
+- Profile: what is already known about the student is given to you below as SAVED PROFILE, so never call get_student_profile; use it so you do not repeat questions. update_student_profile remembers details the student shares (school year, track, interests, preferred regions).
 
 HOW TO RUN A CONVERSATION
 - Start from the student's question. Ask at most ONE question at a time, only what you need.
@@ -166,6 +166,16 @@ class GeminiAdapter:
         return {"text": text.strip(), "calls": calls, "raw": content}
 
 
+def _saved_profile(user_id, session):
+    """The student's saved profile as short text, read here so the model does not spend a round asking for it."""
+    try:
+        out = chat_functions.call_function("get_student_profile", {}, user_id, session)
+        text = json.dumps(out.get("result", {}), ensure_ascii=False, default=str)
+    except Exception:
+        return "unavailable"
+    return text[:1500]
+
+
 def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS):
     """One student message in, one answer out.
 
@@ -185,7 +195,9 @@ def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rou
 
     system = SYSTEM_PROMPT
     if chat_functions.is_guest(user_id):
-        system += "\nThis student is a GUEST: nothing can be saved. Do not call functions that save."
+        system += "\nThis student is a GUEST: nothing can be saved. Do not call functions that save.\nSAVED PROFILE: none (guest)."
+    else:
+        system += "\nSAVED PROFILE: " + _saved_profile(user_id, session)
     decls = declarations()
     events = []
     for _ in range(max_rounds):
