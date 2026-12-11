@@ -37,7 +37,10 @@ def render_privacy(on_deleted=None):
         st.session_state["deleted_notice"] = (
             "Your account and data were deleted." if traces["ok"] else
             "Your account and data were deleted, but we could not remove your conversation logs automatically. "
-            "Contact us and we will remove them by hand.")
+            "Contact us and we will remove them by hand. "
+            f"(Technical detail: {str(traces.get('detail', ''))[:180]})")
+        if not traces["ok"]:
+            print("Langfuse trace deletion failed:", traces.get("detail"))
         st.session_state["delete_round"] = round_ + 1
         if on_deleted:
             on_deleted()
