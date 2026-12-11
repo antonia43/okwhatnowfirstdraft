@@ -9,6 +9,8 @@ from services.authentication import init_db, login_ui, register_ui, google_login
 from services.langfuse_helper import get_user_id
 from pages.chat import render_chat, start_new_chat
 from pages.saved import render_saved
+from pages.privacy import render_privacy
+from utils.privacy import LOGGING_NOTICE
 from styles import apply_custom_css
 from utils.database import init_database
 import traceback
@@ -151,6 +153,8 @@ def login_modal():
     with _logo_c:
         st.image(str(BASE_DIR / "data" / "okaynowwhatlogo2.png"), width="stretch")
 
+    if st.session_state.get("deleted_notice"):
+        st.success(st.session_state.pop("deleted_notice"))
     st.caption("Please log in or register to continue")
 
     tab1, tab2 = st.tabs(["Login", "Register"])
@@ -162,6 +166,7 @@ def login_modal():
     with tab2:
         register_ui()
 
+    st.caption(LOGGING_NOTICE)
     st.markdown("---")
     if st.button("Continue as guest", key="guest_btn", width="stretch"):
         import uuid
@@ -181,7 +186,7 @@ if not st.session_state.get("logged_in") or not st.session_state.user:
 user_id = get_user_id()
 is_guest = st.session_state.user.get("is_guest", False)
 
-NAV_OPTIONS = ["Chat", "Saved"]
+NAV_OPTIONS = ["Chat", "Saved", "Privacy"]
 CHAT_STATE_KEYS = ("chat_messages", "chat_session", "conversation_id", "chat_tag", "chat_first",
                    "saved_pins", "pending_open", "student_choice")
 
@@ -214,5 +219,7 @@ with st.sidebar:
 
 if choice == "Saved":
     render_saved()
+elif choice == "Privacy":
+    render_privacy(on_deleted=logout)
 else:
     render_chat()
