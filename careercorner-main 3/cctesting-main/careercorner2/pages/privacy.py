@@ -1,0 +1,40 @@
+"""The Privacy page: what is kept, who sees it, and the delete-my-data button."""
+import streamlit as st
+
+from services import chat_functions
+from services.langfuse_helper import get_user_id
+from utils import privacy
+
+
+def render_privacy(on_deleted=None):
+    user_id = get_user_id()
+    st.header("Privacy")
+    st.markdown(privacy.PRIVACY_NOTICE)
+
+    if chat_functions.is_guest(user_id):
+        st.info("You're a guest, so there is no account or saved data to delete. Your messages are still logged "
+                "without an id, as described above.")
+        return
+
+    st.subheader("Delete my account and data")
+    st.warning("This permanently deletes your account, saved items and chats. It cannot be undone.")
+    round_ = st.session_state.get("delete_round", 0)  # a new box after a deletion, so DELETE is never left filled in
+    confirm = st.text_input("Type DELETE to confirm", key=f"delete_confirm_{round_}")
+    if st.button("Delete my account and data", type="primary", disabled=confirm.strip() != "DELETE"):
+        try:
+            result = privacy.delete_account_data(user_id)
+        except Exception:
+            st.error("Something went wrong and nothing was confirmed as deleted. Please try again.")
+            return
+        if not result["ok"]:
+            st.error("This account cannot be deleted from here.")
+            return
+        traces = result["traces"]
+        st.session_state["deleted_notice"] = (
+            "Your account and data were deleted." if traces["ok"] else
+            "Your account and data were deleted, but we could not remove your conversation logs automatically. "
+            "Contact us and we will remove them by hand.")
+        st.session_state["delete_round"] = round_ + 1
+        if on_deleted:
+            on_deleted()
+        st.rerun()

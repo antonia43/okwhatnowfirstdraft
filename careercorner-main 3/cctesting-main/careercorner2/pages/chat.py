@@ -17,6 +17,7 @@ from services import chat_engine, chat_functions
 from services import chat_helpers as h
 from services.langfuse_helper import get_user_id
 from utils import database
+from utils.privacy import LOGGING_NOTICE
 from utils.gemini_key import get_gemini_api_key
 
 ADAPTER = None  # tests put a fake model here
@@ -278,6 +279,7 @@ def render_chat():
                                   label_visibility="collapsed")
         st.caption("It is only used to read your grades. I'll show you what I read so you can check it.")
 
+    st.caption(LOGGING_NOTICE + " See the Privacy page.")
     prompt = st.chat_input("Ask me anything about studying in Portugal")
     send = prompt
     if not prompt:
