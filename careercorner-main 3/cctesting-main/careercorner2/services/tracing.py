@@ -163,6 +163,7 @@ def delete_user_traces(user_id):
     pid = pseudonym(user_id)
     if pid is None:
         return {"ok": True, "deleted": 0, "detail": "no traces are kept for this kind of account"}
+    stage = "lookup"
     try:
         trace_ids = set()
         if hasattr(lf.api.trace, "list"):  # Langfuse v3
@@ -183,11 +184,14 @@ def delete_user_traces(user_id):
                 if not cursor:
                     break
         ids = sorted(trace_ids)
+        stage = "delete"
         for i in range(0, len(ids), 100):
             lf.api.trace.delete_multiple(trace_ids=ids[i:i + 100])
         return {"ok": True, "deleted": len(ids), "detail": ""}
     except Exception as exc:
-        return {"ok": False, "deleted": 0, "detail": f"{type(exc).__name__}: {exc}"[:200]}
+        body = getattr(exc, "body", None)
+        status = getattr(exc, "status_code", "")
+        return {"ok": False, "deleted": 0, "detail": f"{stage} step, {type(exc).__name__} {status}: {body if body else exc}"[:220]}
 
 
 def flush():
