@@ -212,9 +212,11 @@ def run_turn(adapter, history, user_text, user_id, session, image=None, max_roun
     """One student message in, one answer out (see _run_turn), with one trace per message when tracing is on."""
     with tracing.span("chat_turn", input=user_text,
                       metadata={"prompt_version": tracing.prompt_version(SYSTEM_PROMPT), "has_file": bool(image)}) as turn:
-        tracing.update_trace(user_id=str(user_id), session_id=(session or {}).get("trace_session"),
-                             tags=["guest" if chat_functions.is_guest(user_id) else "student"])
-        out = _run_turn(adapter, history, user_text, user_id, session, image=image, max_rounds=max_rounds)
+        guest = chat_functions.is_guest(user_id)
+        with tracing.attributes(user_id=None if guest else tracing.pseudonym(user_id),
+                                session_id=(session or {}).get("trace_session"),
+                                tags=["guest" if guest else "student"]):
+            out = _run_turn(adapter, history, user_text, user_id, session, image=image, max_rounds=max_rounds)
         turn.update(output=out["text"], metadata={"functions": [e["name"] for e in out["events"]],
                                                   "errors": [e["name"] for e in out["events"] if not e.get("ok")]})
     tracing.flush()

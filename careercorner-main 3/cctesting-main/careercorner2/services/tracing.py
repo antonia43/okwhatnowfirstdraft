@@ -89,12 +89,105 @@ class _Safe:
 
 
 def update_trace(**fields):
+    """Older Langfuse (v3) only. Newer versions have no update_current_trace; use attributes() for both."""
     lf = client()
-    if lf is not None:
+    if lf is not None and hasattr(lf, "update_current_trace"):
         try:
             lf.update_current_trace(**fields)
         except Exception:
             pass
+
+
+def pseudonym(user_id):
+    """The id Langfuse sees for a student: a hash, so traces never hold the email. None for guests and unknown ids."""
+    uid = str(user_id or "").strip().lower()
+    if not uid or uid in ("anonymous", "none") or uid.startswith("guest"):
+        return None
+    return "u_" + hashlib.sha256(uid.encode("utf-8")).hexdigest()[:24]
+
+
+@contextlib.contextmanager
+def attributes(user_id=None, session_id=None, tags=None):
+    """Put the student (as a pseudonym), the chat session and tags on the current trace and everything under it.
+
+    Works with both Langfuse generations: propagate_attributes (v4 and later) or update_current_trace (v3).
+    Never raises and never changes the answer. Guests have user_id None, so their traces carry no id.
+    """
+    cm = None
+    if client() is not None:
+        try:
+            try:
+                import langfuse
+            except ImportError:
+                langfuse = None
+
+            if langfuse is not None and hasattr(langfuse, "propagate_attributes"):
+                fields = {}
+                if user_id:
+                    fields["user_id"] = user_id
+                if session_id:
+                    fields["session_id"] = session_id
+                if tags:
+                    fields["tags"] = list(tags)
+                cm = langfuse.propagate_attributes(**fields)
+                cm.__enter__()
+            else:
+                update_trace(user_id=user_id, session_id=session_id, tags=tags)
+        except Exception:
+            cm = None
+    try:
+        yield
+    except BaseException as exc:
+        if cm is not None:
+            try:
+                cm.__exit__(type(exc), exc, exc.__traceback__)
+            except Exception:
+                pass
+        raise
+    else:
+        if cm is not None:
+            try:
+                cm.__exit__(None, None, None)
+            except Exception:
+                pass
+
+
+def delete_user_traces(user_id):
+    """Delete every Langfuse trace of one student. Returns {"ok": bool, "deleted": int, "detail": str}.
+
+    Looks traces up by the student's pseudonym, then deletes them in batches. Tracing off means nothing to delete.
+    """
+    lf = client()
+    if lf is None:
+        return {"ok": True, "deleted": 0, "detail": "tracing is off"}
+    pid = pseudonym(user_id)
+    if pid is None:
+        return {"ok": True, "deleted": 0, "detail": "no traces are kept for this kind of account"}
+    try:
+        trace_ids = set()
+        if hasattr(lf.api.trace, "list"):  # Langfuse v3
+            page = 1
+            while True:
+                res = lf.api.trace.list(user_id=pid, page=page, limit=100)
+                rows = list(getattr(res, "data", []) or [])
+                trace_ids.update(r.id for r in rows)
+                if len(rows) < 100:
+                    break
+                page += 1
+        else:  # Langfuse v4 and later: traces are found through their observations
+            cursor = None
+            while True:
+                res = lf.api.observations.get_many(user_id=pid, limit=1000, cursor=cursor, fields="core")
+                trace_ids.update(o.trace_id for o in (res.data or []) if getattr(o, "trace_id", None))
+                cursor = getattr(getattr(res, "meta", None), "cursor", None)
+                if not cursor:
+                    break
+        ids = sorted(trace_ids)
+        for i in range(0, len(ids), 100):
+            lf.api.trace.delete_multiple(trace_ids=ids[i:i + 100])
+        return {"ok": True, "deleted": len(ids), "detail": ""}
+    except Exception as exc:
+        return {"ok": False, "deleted": 0, "detail": f"{type(exc).__name__}: {exc}"[:200]}
 
 
 def flush():
