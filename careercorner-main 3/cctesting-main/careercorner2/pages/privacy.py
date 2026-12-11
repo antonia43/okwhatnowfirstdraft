@@ -1,4 +1,6 @@
 """The Privacy page: what is kept, who sees it, and the delete-my-data button."""
+import traceback
+
 import streamlit as st
 
 from services import chat_functions
@@ -23,8 +25,10 @@ def render_privacy(on_deleted=None):
     if st.button("Delete my account and data", type="primary", disabled=confirm.strip() != "DELETE"):
         try:
             result = privacy.delete_account_data(user_id)
-        except Exception:
+        except Exception as exc:
+            traceback.print_exc()  # the full error goes to the app logs
             st.error("Something went wrong and nothing was confirmed as deleted. Please try again.")
+            st.caption(f"Error: {type(exc).__name__}: {str(exc)[:160]}")
             return
         if not result["ok"]:
             st.error("This account cannot be deleted from here.")
