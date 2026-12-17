@@ -123,3 +123,38 @@ def test_institution_filter_shows_only_the_named_school():
     # a name that matches nothing keeps all programs instead of an empty map
     miss = uf.search_programs("informatica", institution="Minho", df=DF)
     assert miss["total_found"] == 2 and miss["institution_filter_matched"] is False
+
+
+def _psych_df():
+    return pd.DataFrame({
+        "course_code": ["9219", "9219", "9219", "9220"],
+        "institution_name": ["Universidade de Lisboa - Faculdade de Psicologia",
+                             "Universidade do Porto - Faculdade de Psicologia e de Ciências da Educação",
+                             "Universidade de Coimbra - Faculdade de Psicologia e de Ciências da Educação",
+                             "Universidade de Lisboa - Faculdade de Psicologia"],
+        "course_name": ["Psicologia", "Psicologia", "Psicologia", "Psicologia (regime pós-laboral)"],
+        "degree_type": ["L1"] * 4, "placed": [50.0] * 4, "last_grade": [165.3, 170.0, 160.0, 150.0],
+        "region": ["Lisbon", "Porto", "Coimbra", "Lisbon"], "type": ["Public"] * 4,
+        "lat": [38.7, 41.1, 40.2, 38.7], "lon": [-9.1, -8.6, -8.4, -9.1],
+    })
+
+
+def test_named_school_and_exact_degree_give_one_program():
+    df = _psych_df()
+    out = uf.search_programs("Psicologia", institution="Universidade de Lisboa - Faculdade de Psicologia", df=df)
+    assert out["total_found"] == 1 and out["universities"][0]["last_grade_200"] == 165.3
+    assert out["other_matching_programs"] == ["Psicologia (regime pós-laboral)"]
+
+
+def test_short_school_names_and_aliases_still_find_the_school():
+    df = _psych_df()
+    assert uf.search_programs("Psicologia", institution="ULisboa Faculdade de Psicologia", df=df)["total_found"] == 1
+    # a name shared by several schools stays ambiguous instead of guessing
+    assert uf.search_programs("Psicologia", institution="Faculdade de Psicologia", df=df)["total_found"] == 3
+
+
+def test_map_stays_closed_unless_asked(env):
+    quiet = cf.call_function("search_universities", {"degree_name": "informatica", "institution": "NOVA"}, "ana@x.com")["result"]
+    assert quiet["map_open"] is False
+    shown = cf.call_function("search_universities", {"degree_name": "informatica", "show_map": True}, "ana@x.com")["result"]
+    assert shown["map_open"] is True
