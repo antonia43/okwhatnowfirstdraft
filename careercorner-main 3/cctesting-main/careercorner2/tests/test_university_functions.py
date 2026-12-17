@@ -112,3 +112,14 @@ def test_saved_universities_feed_the_comparison(env):
     cf.call_function("save_university", {"course_code": "9120", "institution_name": "NOVA FCT"}, "ana@x.com")
     out = cf.call_function("compare_saved_universities", {"grade_200": 178}, "ana@x.com")["result"]
     assert out[0]["name"] == "NOVA FCT" and out[0]["status"] == "safe"
+
+
+def test_institution_filter_shows_only_the_named_school():
+    both = uf.search_programs("informatica", df=DF)
+    assert both["total_found"] == 2 and "institution_filter_matched" not in both
+    only = uf.search_programs("informatica", institution="NOVA", df=DF)
+    assert only["total_found"] == 1 and only["universities"][0]["institution_name"] == "NOVA FCT"
+    assert only["institution_filter_matched"] is True
+    # a name that matches nothing keeps all programs instead of an empty map
+    miss = uf.search_programs("informatica", institution="Minho", df=DF)
+    assert miss["total_found"] == 2 and miss["institution_filter_matched"] is False
