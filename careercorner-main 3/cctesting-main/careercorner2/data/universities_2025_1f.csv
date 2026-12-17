@@ -163,7 +163,7 @@ L109,Universidade de Coimbra - Faculdade de Letras,"Turismo, Território e Patri
 9219,Universidade de Coimbra - Faculdade de Psicologia e de Ciências da Educação,Psicologia,L1,131.0,167.3,Coimbra,Public,40.207,-8.424
 9238,Universidade de Coimbra - Faculdade de Psicologia e de Ciências da Educação,Serviço Social,L1,32.0,144.3,Coimbra,Public,40.207,-8.424
 9707,Universidade de Coimbra - Faculdade de Ciências do Desporto e Educação Física,Ciências do Desporto,L1,95.0,108.3,Porto,Public,40.207,-8.424
-9013,Universidade de Coimbra - Faculdade de Ciências e Tecnologia (Campus Figueira da Foz),Biologia Marinha,L1,10.0,112.3,Coimbra,Public,40.207,-8.424
+9013,Universidade de Coimbra - Faculdade de Ciências e Tecnologia (Campus Figueira da Foz),Biologia Marinha,L1,10.0,112.3,Coimbra,Public,40.1508,-8.8618
 8262,Universidade de Évora - Escola de Ciências e Tecnologia,Biologia Humana,L1,29.0,119.5,Évora,Public,38.5729,-7.9081
 9003,Universidade de Évora - Escola de Ciências e Tecnologia,Agronomia,L1,31.0,108.8,Évora,Public,38.5729,-7.9081
 9011,Universidade de Évora - Escola de Ciências e Tecnologia,Biologia,L1,36.0,129.3,Évora,Public,38.5729,-7.9081
@@ -522,10 +522,10 @@ L209,Universidade de Lisboa - Instituto Superior Técnico,Engenharia Eletrotécn
 L221,Universidade de Lisboa - Instituto Superior Técnico,Engenharia Aeroespacial,L1,135.0,185.0,Lisbon,Public,38.7369,-9.1395
 L233,Universidade de Lisboa - Instituto Superior Técnico,Engenharia Física Tecnológica,L1,112.0,177.8,Lisbon,Public,38.7369,-9.1395
 L239,Universidade de Lisboa - Instituto Superior Técnico,Engenharia de Minas e Recursos Energéticos,L1,20.0,129.5,Lisbon,Public,38.7369,-9.1395
-9098,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia de Telecomunicações e Informática,L1,25.0,121.0,Lisbon,Public,38.7369,-9.1395
-9104,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia e Gestão Industrial,L1,81.0,168.5,Lisbon,Public,38.7369,-9.1395
-9121,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia Informática e de Computadores,L1,85.0,136.3,Lisbon,Public,38.7369,-9.1395
-9912,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia Eletrónica,L1,26.0,120.3,Lisbon,Public,38.7369,-9.1395
+9098,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia de Telecomunicações e Informática,L1,25.0,121.0,Lisbon,Public,38.7372,-9.3022
+9104,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia e Gestão Industrial,L1,81.0,168.5,Lisbon,Public,38.7372,-9.3022
+9121,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia Informática e de Computadores,L1,85.0,136.3,Lisbon,Public,38.7372,-9.3022
+9912,Universidade de Lisboa - Instituto Superior Técnico (Tagus Park),Engenharia Eletrónica,L1,26.0,120.3,Lisbon,Public,38.7372,-9.3022
 8005,Universidade de Aveiro - Instituto Superior de Contabilidade e Administração de Aveiro,Marketing (regime pós-laboral),L1,8.0,103.0,Aveiro,Public,40.6306,-8.659
 9056,Universidade de Aveiro - Instituto Superior de Contabilidade e Administração de Aveiro,Contabilidade,L1,73.0,122.0,Aveiro,Public,40.6306,-8.659
 9140,Universidade de Aveiro - Instituto Superior de Contabilidade e Administração de Aveiro,Finanças,L1,20.0,157.8,Aveiro,Public,40.6306,-8.659
@@ -707,9 +707,9 @@ L305,Instituto Politécnico de Coimbra - Escola Superior de Tecnologia e Gestão
 9123,Universidade do Algarve - Instituto Superior de Engenharia,Engenharia Mecânica,L1,18.0,125.5,Faro,Public,37.0194,-7.9322
 L209,Universidade do Algarve - Instituto Superior de Engenharia,Engenharia Eletrotécnica e de Computadores,L1,6.0,177.0,Faro,Public,37.0194,-7.9322
 L269,Universidade do Algarve - Instituto Superior de Engenharia,Engenharia de Sistemas e Tecnologias Informáticas,L1,1.0,,Faro,Public,37.0194,-7.9322
-9147,"Universidade do Algarve - Escola Superior de Gestão, Hotelaria e Turismo (Portimão)",Gestão,L1,27.0,117.8,Faro,Public,37.0194,-7.9322
-9148,"Universidade do Algarve - Escola Superior de Gestão, Hotelaria e Turismo (Portimão)",Gestão (regime noturno),L1,3.0,123.5,Faro,Public,37.0194,-7.9322
-9254,"Universidade do Algarve - Escola Superior de Gestão, Hotelaria e Turismo (Portimão)",Turismo,L1,11.0,106.0,Faro,Public,37.0194,-7.9322
+9147,"Universidade do Algarve - Escola Superior de Gestão, Hotelaria e Turismo (Portimão)",Gestão,L1,27.0,117.8,Faro,Public,37.1386,-8.5376
+9148,"Universidade do Algarve - Escola Superior de Gestão, Hotelaria e Turismo (Portimão)",Gestão (regime noturno),L1,3.0,123.5,Faro,Public,37.1386,-8.5376
+9254,"Universidade do Algarve - Escola Superior de Gestão, Hotelaria e Turismo (Portimão)",Turismo,L1,11.0,106.0,Faro,Public,37.1386,-8.5376
 8339,"Instituto Politécnico da Guarda - Escola Superior de Educação, Comunicação e Desporto",Comunicação Multimédia,L1,13.0,114.8,Porto,Polytechnic,,
 9005,"Instituto Politécnico da Guarda - Escola Superior de Educação, Comunicação e Desporto",Animação Sociocultural,L1,3.0,,Porto,Polytechnic,,
 9473,"Instituto Politécnico da Guarda - Escola Superior de Educação, Comunicação e Desporto",Educação Social Gerontológica,L1,0.0,,Porto,Polytechnic,,
@@ -1032,16 +1032,16 @@ L071,Instituto Politécnico do Porto - Escola Superior de Media Artes e Design,T
 L030,ISCTE - Instituto Universitário de Lisboa,Gestão Industrial e Logística,L1,40.0,157.0,Lisbon,Public,38.7482,-9.1484
 L188,ISCTE - Instituto Universitário de Lisboa,Ciência de Dados,L1,60.0,157.8,Lisbon,Public,38.7482,-9.1484
 L189,ISCTE - Instituto Universitário de Lisboa,Ciência de Dados (regime pós-laboral),L1,30.0,143.8,Lisbon,Public,38.7482,-9.1484
-L273,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Automação,L1,8.0,122.5,Lisbon,Public,38.7482,-9.1484
-L274,ISCTE - Instituto Universitário de Lisboa (Sintra),"Política, Economia e Sociedade",L1,34.0,153.0,Lisbon,Public,38.7482,-9.1484
-L277,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Inteligência Artificial,L1,35.0,145.3,Lisbon,Public,38.7482,-9.1484
-L278,ISCTE - Instituto Universitário de Lisboa (Sintra),Desenvolvimento de Software e Aplicações,L1,35.0,114.5,Lisbon,Public,38.7482,-9.1484
-L280,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Gestão,L1,33.0,161.5,Lisbon,Public,38.7482,-9.1484
-L281,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais Educativas,L1,35.0,133.3,Lisbon,Public,38.7482,-9.1484
-L282,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Saúde,L1,35.0,146.0,Lisbon,Public,38.7482,-9.1484
-L311,ISCTE - Instituto Universitário de Lisboa (Sintra),"Tecnologias Digitais, Edifícios e Construção Sustentável",L1,29.0,115.8,Lisbon,Public,38.7482,-9.1484
-L321,ISCTE - Instituto Universitário de Lisboa (Sintra),Matemática Aplicada e Tecnologias Digitais,L1,34.0,125.5,Lisbon,Public,38.7482,-9.1484
-L329,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Segurança de Informação,L1,35.0,129.3,Lisbon,Public,38.7482,-9.1484
+L273,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Automação,L1,8.0,122.5,Lisbon,Public,38.7974,-9.3906
+L274,ISCTE - Instituto Universitário de Lisboa (Sintra),"Política, Economia e Sociedade",L1,34.0,153.0,Lisbon,Public,38.7974,-9.3906
+L277,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Inteligência Artificial,L1,35.0,145.3,Lisbon,Public,38.7974,-9.3906
+L278,ISCTE - Instituto Universitário de Lisboa (Sintra),Desenvolvimento de Software e Aplicações,L1,35.0,114.5,Lisbon,Public,38.7974,-9.3906
+L280,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Gestão,L1,33.0,161.5,Lisbon,Public,38.7974,-9.3906
+L281,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais Educativas,L1,35.0,133.3,Lisbon,Public,38.7974,-9.3906
+L282,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Saúde,L1,35.0,146.0,Lisbon,Public,38.7974,-9.3906
+L311,ISCTE - Instituto Universitário de Lisboa (Sintra),"Tecnologias Digitais, Edifícios e Construção Sustentável",L1,29.0,115.8,Lisbon,Public,38.7974,-9.3906
+L321,ISCTE - Instituto Universitário de Lisboa (Sintra),Matemática Aplicada e Tecnologias Digitais,L1,34.0,125.5,Lisbon,Public,38.7974,-9.3906
+L329,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e Segurança de Informação,L1,35.0,129.3,Lisbon,Public,38.7974,-9.3906
 9500,Escola Superior de Enfermagem de Lisboa,Enfermagem,L1,278.0,151.0,Lisbon,Public,,
 8138,Instituto Politécnico de Beja - Escola Superior de Saúde,Terapia Ocupacional,L1,15.0,113.8,Other,Polytechnic,,
 9500,Instituto Politécnico de Beja - Escola Superior de Saúde,Enfermagem,L1,37.0,126.3,Other,Polytechnic,,
@@ -1052,7 +1052,7 @@ L329,ISCTE - Instituto Universitário de Lisboa (Sintra),Tecnologias Digitais e 
 9549,Instituto Politécnico de Bragança - Escola Superior de Saúde de Bragança,Farmácia,L1,17.0,119.5,Braga,Polytechnic,41.8057,-6.7571
 9833,Instituto Politécnico de Bragança - Escola Superior de Saúde de Bragança,Gerontologia,L1,0.0,,Braga,Polytechnic,41.8057,-6.7571
 L068,Instituto Politécnico de Bragança - Escola Superior de Saúde de Bragança,Ciências Biomédicas Laboratoriais,L1,32.0,114.5,Braga,Polytechnic,41.8057,-6.7571
-9504,Instituto Politécnico de Bragança - Escola Superior de Saúde de Bragança (Chaves),Fisioterapia,L1,24.0,158.3,Braga,Polytechnic,41.8057,-6.7571
+9504,Instituto Politécnico de Bragança - Escola Superior de Saúde de Bragança (Chaves),Fisioterapia,L1,24.0,158.3,Braga,Polytechnic,41.7405,-7.4688
 9500,Instituto Politécnico de Castelo Branco - Escola Superior de Saúde Dr. Lopes Dias,Enfermagem,L1,54.0,137.3,Other,Polytechnic,,
 9504,Instituto Politécnico de Castelo Branco - Escola Superior de Saúde Dr. Lopes Dias,Fisioterapia,L1,35.0,148.8,Other,Polytechnic,,
 L066,Instituto Politécnico de Castelo Branco - Escola Superior de Saúde Dr. Lopes Dias,Imagem Médica e Radioterapia,L1,24.0,137.5,Other,Polytechnic,,
