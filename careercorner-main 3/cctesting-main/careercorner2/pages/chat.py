@@ -160,11 +160,25 @@ def _program_card(key, uni, user_id):
                       args=(user_id, uni["course_code"], uni["institution_name"], uni["program_name"]))
 
 
+def _set_map_open(open_key, value):
+    st.session_state[open_key] = value
+
+
 def _render_map(key, result, user_id):
     universities = result.get("universities", [])
     if not universities:
         st.info(result.get("message") or "No programs found.")
         return
+    # The map stays behind a button unless the student asked to see programs (the model sets map_open).
+    open_key = f"mapopen_{key}"
+    if open_key not in st.session_state:
+        st.session_state[open_key] = bool(result.get("map_open"))
+    count = len(universities)
+    if not st.session_state[open_key]:
+        st.button(f"Show on map ({count} program{'s' if count != 1 else ''})", key=f"mapbtn_{key}",
+                  on_click=_set_map_open, args=(open_key, True))
+        return
+    st.button("Hide map", key=f"maphide_{key}", on_click=_set_map_open, args=(open_key, False))
     points = h.map_points(result)
     caption = f"Showing {result.get('shown', len(universities))} of {result.get('total_found', len(universities))} programs."
     if result.get("grade_used_200") is not None:
