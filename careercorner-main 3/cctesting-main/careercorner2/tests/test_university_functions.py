@@ -14,7 +14,7 @@ DF = pd.DataFrame({
     "degree_type": ["L1", "L1", "L1", "MI"],
     "placed": [100.0, 90.0, 6.0, 22.0],
     "last_grade": [172.0, 138.5, 119.5, None],
-    "region": ["Lisboa", "Lisboa", "Other", "Other"],
+    "region": ["Lisbon", "Lisbon", "Other", "Other"],
     "type": ["Public"] * 4,
     "lat": [38.7, 38.66, None, None],
     "lon": [-9.1, -9.2, None, None],
@@ -76,7 +76,9 @@ def test_missing_values_and_filters(env):
     vet = out["universities"][0]
     assert vet["last_grade_200"] is None and vet["coordinates"] is None and vet["degree_level"] == "Integrated Master's"
     assert out["without_map_pin"] == 1
-    assert uf.search_programs("informatica", region="lisboa", df=DF)["total_found"] == 2
+    assert uf.search_programs("informatica", region="lisboa", df=DF)["total_found"] == 2  # Portuguese spelling maps to Lisbon
+    assert uf.search_programs("informatica", region="Lisbon", df=DF)["total_found"] == 2
+    assert uf.search_programs("informatica", region="Greater Lisbon", df=DF)["total_found"] == 2
     assert uf.search_programs("informatica", region="porto", df=DF)["total_found"] == 0
     assert uf.search_programs("informatica", limit=1, df=DF)["shown"] == 1
     none = cf.call_function("search_universities", {"degree_name": "direito"}, "ana@x.com")["result"]
