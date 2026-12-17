@@ -174,7 +174,7 @@ def find_safer_alternatives(user_id, course_code, institution_name, region=None,
                               "last_grade_200": target["last_grade_200"]},
            "alternatives_found": len(found), "shown": len(shown), "total_found": len(found),
            "without_map_pin": sum(1 for p in shown if p["coordinates"] is None),
-           "grade_used_200": None, "universities": shown, "display": "map",
+           "grade_used_200": None, "universities": shown, "display": "map", "map_open": True,
            "note": "Chance is worked out with each program's own exams and weights. Similar means the same DGES field or a similar name; check the content of each degree."}
     if missing_exam:
         out["skipped_because_exam_missing"] = missing_exam

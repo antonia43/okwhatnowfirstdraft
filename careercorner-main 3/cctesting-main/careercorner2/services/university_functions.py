@@ -73,6 +73,25 @@ def program_from_row(row, grade_200=None):
     return program
 
 
+INSTITUTION_ALIASES = {"ulisboa": "universidade de lisboa", "uporto": "universidade do porto", "ucoimbra": "universidade de coimbra",
+                       "uminho": "universidade do minho", "uaveiro": "universidade de aveiro", "ist": "instituto superior tecnico"}
+_STOP_WORDS = {"de", "do", "da", "dos", "das", "e", "a", "o"}
+
+
+def _narrow_institution(matches, institution):
+    """Programs of the named school. The whole name is tried first; if that finds nothing, every word must appear."""
+    query = normalize_text(institution).strip()
+    query = " ".join(INSTITUTION_ALIASES.get(word, word) for word in query.split())
+    names = matches["institution_name"].apply(normalize_text)
+    hit = matches[names.str.contains(query, regex=False)]
+    if not hit.empty:
+        return hit
+    words = [w for w in query.split() if w not in _STOP_WORDS]
+    if not words:
+        return matches.iloc[0:0]
+    return matches[names.apply(lambda n: all(w in n.split() or w in n for w in words))]
+
+
 def search_programs(degree_name, grade_200=None, region=None, limit=DEFAULT_LIMIT, df=None, institution=None):
     """Programs for a degree name, highest last-placed grade first."""
     df = load_dges_df() if df is None else df
@@ -82,12 +101,17 @@ def search_programs(degree_name, grade_200=None, region=None, limit=DEFAULT_LIMI
         wanted = REGION_ALIASES.get(wanted, wanted)
         matches = matches[matches["region"].apply(normalize_text).str.contains(wanted, regex=False)]
     institution_matched = None
+    other_programs = []
     if institution and not matches.empty:
-        wanted_inst = normalize_text(institution).strip()
-        narrowed = matches[matches["institution_name"].apply(normalize_text).str.contains(wanted_inst, regex=False)]
+        narrowed = _narrow_institution(matches, institution)
         institution_matched = not narrowed.empty
         if institution_matched:  # when the name matches nothing, keep all programs rather than show an empty map
             matches = narrowed
+            wanted_name = normalize_text(degree_name).strip()
+            exact = matches[matches["course_name"].apply(lambda v: normalize_text(v).strip()) == wanted_name]
+            if not exact.empty and len(exact) < len(matches):  # the exact degree, not its variants (evening, English...)
+                other_programs = sorted(set(matches.drop(exact.index)["course_name"]))[:5]
+                matches = exact
     total = len(matches)
     if total:
         matches = matches.assign(_g=matches["last_grade"].apply(lambda v: _number(v) or -1))
@@ -103,6 +127,7 @@ def search_programs(degree_name, grade_200=None, region=None, limit=DEFAULT_LIMI
         "universities": programs,
         "display": "map",  # the chat shows these as pins on a map of Portugal
         **({"institution_filter_matched": institution_matched} if institution_matched is not None else {}),
+        **({"other_matching_programs": other_programs} if other_programs else {}),
     }
 
 
@@ -168,12 +193,14 @@ def _apply_program_formulas(programs, user_id):
         "degree_name": {"type": "string", "description": "Degree name, e.g. 'Engenharia Informática'"},
         "grade_200": {"type": "number", "description": "Student's grade on the 0-200 scale, if known"},
         "region": {"type": "string", "description": "Region or city. ALWAYS set this when the student names a city or area (e.g. Lisbon). One of: " + REGIONS_TEXT},
-        "institution": {"type": "string", "description": "Set this when the student names ONE university or faculty (e.g. 'Instituto Superior Técnico', 'Faculdade de Psicologia', 'NOVA'), so only that school's programs are returned and shown on the map. Leave it out when they want to compare schools."},
+        "institution": {"type": "string", "description": "Set this when the student names ONE school. Give the university AND the faculty, as in 'Universidade de Lisboa - Faculdade de Psicologia' or 'Instituto Superior Técnico', so only that school's programs come back. Leave it out when they want to compare schools."},
+        "show_map": {"type": "boolean", "description": "true ONLY when the student asks to see, browse, compare or map programs (e.g. 'show me', 'which universities', 'where'). false (default) for a question about one program's grade, trend or requirements: the map then stays behind a button."},
         "limit": {"type": "integer", "description": f"How many programs to return (default {DEFAULT_LIMIT}, max {MAX_LIMIT})"}},
      "required": ["degree_name"]},
 )
-def search_universities(user_id, degree_name, grade_200=None, region=None, limit=DEFAULT_LIMIT, institution=None):
+def search_universities(user_id, degree_name, grade_200=None, region=None, limit=DEFAULT_LIMIT, institution=None, show_map=False):
     result = search_programs(degree_name, _grade_to_use(user_id, grade_200), region, limit, institution=institution)
+    result["map_open"] = bool(show_map)
     try:
         _apply_program_formulas(result["universities"], user_id)
     except Exception:
