@@ -1,41 +1,6 @@
-# config/__init__.py
-"""
-Centralized configuration for Career Corner
-Import models, prompts, and schemas from a single place
-"""
+"""Configuration, prompts and answer shapes, each in its own module:
 
-from .models import ModelConfig
-from .prompts import (
-    CareerQuizPrompts,
-    CVAnalysisPrompts,
-    CVBuilderPrompts,
-    DegreePickerPrompts,
-    GradesAnalysisPrompts,
-    InterviewSimulatorPrompts,
-    DashboardChatPrompts,
-    ResourcesChatPrompts,
-    StudentCareerQuizPrompts,
-    UniversityFinderPrompts
-)
-from .schemas import (
-    CVSchemas,
-    FallbackQuestions,
-    DropdownOptions
-)
-
-__all__ = [
-    'ModelConfig',
-    'CareerQuizPrompts',
-    'CVAnalysisPrompts',
-    'CVBuilderPrompts',
-    'DegreePickerPrompts',
-    'GradesAnalysisPrompts',
-    'InterviewSimulatorPrompts',
-    'DashboardChatPrompts',
-    'ResourcesChatPrompts',
-    'StudentCareerQuizPrompts',
-    'UniversityFinderPrompts',
-    'CVSchemas',
-    'FallbackQuestions',
-    'DropdownOptions'
-]
+    config.models   model names, temperatures, rounds and retries
+    config.prompts  every prompt text
+    config.schemas  the JSON shapes of structured answers
+"""
