@@ -10,7 +10,7 @@ from services.langfuse_helper import get_user_id
 from pages.chat import render_chat, start_new_chat
 from pages.saved import render_saved
 from pages.privacy import render_privacy
-from utils.privacy import LOGGING_NOTICE
+from utils.privacy import AI_NOTICE, LOGGING_NOTICE
 from styles import apply_custom_css
 from utils.database import init_database
 import traceback
@@ -166,6 +166,7 @@ def login_modal():
     with tab2:
         register_ui()
 
+    st.caption(AI_NOTICE)
     st.caption(LOGGING_NOTICE)
     st.markdown("---")
     if st.button("Continue as guest", key="guest_btn", width="stretch"):
