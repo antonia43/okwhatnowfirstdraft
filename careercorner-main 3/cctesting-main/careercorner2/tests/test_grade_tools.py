@@ -164,7 +164,17 @@ def test_extraction_portuguese_and_fence():
     assert out == {"student_type": "portuguese", "current_year": "11th Grade", "track": "Artes Visuais",
                    "grades": {"10th": {"Português": 15}}, "input_method": "upload"}
     assert m.calls[0]["temperature"] == 0.1 and m.calls[0]["mime_type"] == "image/png"
-    assert "PORTUGUESE" in m.calls[0]["prompt"]
+    assert "Portuguese student" in m.calls[0]["prompt"]
+    assert m.calls[0]["response_schema"]["properties"]["student_type"]["enum"] == ["portuguese"]
+
+
+def test_extraction_reads_the_structured_list_form():
+    answer = ('{"student_type":"portuguese","current_year":"12th Grade (Completed)","track":"Ciências e Tecnologias",'
+              '"grades":{"10th":[{"subject":"Português","grade":15}],"11th":[],"12th":[],'
+              '"exams":[{"subject":"Matemática A (635)","grade":170}]}}')
+    out = gt.extract_grades_from_file(b"img", "image/png", "portuguese", model=FakeModel(answer))
+    assert out["grades"]["10th"] == {"Português": 15}
+    assert out["grades"]["exams"] == {"Matemática A (635)": 170}
 
 
 def test_extraction_international_and_errors():

@@ -1,7 +1,17 @@
 """Tracing is optional and must never change an answer (fake Langfuse client, no network)."""
 import contextlib
+import sys
+import types
+
+import pytest
 
 from services import chat_engine, tracing
+
+
+@pytest.fixture(autouse=True)
+def _old_langfuse_api(monkeypatch):
+    """Whatever Langfuse version is installed, these tests use the fake client. The propagate_attributes test sets its own."""
+    monkeypatch.setitem(sys.modules, "langfuse", types.SimpleNamespace())
 
 
 class FakeAdapter:
@@ -12,9 +22,10 @@ class FakeAdapter:
 
     def generate(self, messages, system, decls):
         self.round += 1
+        usage = {"input": 100, "output": 20, "total": 120}
         if self.round == 1:
-            return {"text": "", "calls": [{"name": "get_saved_grades", "args": {}}], "raw": None}
-        return {"text": "done", "calls": [], "raw": None}
+            return {"text": "", "calls": [{"name": "get_saved_grades", "args": {}}], "raw": None, "usage": usage}
+        return {"text": "done", "calls": [], "raw": None, "usage": usage}
 
 
 class FakeObservation:
@@ -152,3 +163,52 @@ def test_deleting_traces_reports_failure_and_skips_guests(monkeypatch):
     assert tracing.delete_user_traces("guest-1")["deleted"] == 0
     _use(monkeypatch, None)
     assert tracing.delete_user_traces("ana@example.com")["ok"] is True
+
+
+def test_trace_records_tokens_and_how_the_request_ended(monkeypatch):
+    fake = FakeClient()
+    _use(monkeypatch, fake)
+    chat_engine.run_turn(FakeAdapter(), [], "hi", "guest-1", {})
+    updates = [e for e in fake.log if e[0] == "update"]
+    assert any(e[1] == "model_call" and e[2].get("usage_details") == {"input": 100, "output": 20, "total": 120} for e in updates)
+    final = [e[2] for e in updates if e[1] == "chat_turn"][-1]
+    assert final["status_message"] == "answered" and final["metadata"]["status"] == "answered"
+
+
+def test_a_failed_model_call_is_marked_on_the_trace_and_still_raises(monkeypatch):
+    class Down:
+        model = "fake"
+
+        def generate(self, *a):
+            raise RuntimeError("model down")
+
+    fake = FakeClient()
+    _use(monkeypatch, fake)
+    with pytest.raises(RuntimeError):
+        chat_engine.run_turn(Down(), [], "hi", "guest-1", {})
+    turn = [e[2] for e in fake.log if e[0] == "update" and e[1] == "chat_turn"][-1]
+    assert turn["level"] == "ERROR" and "model down" in turn["status_message"]
+
+
+def test_a_tool_error_the_code_handled_is_marked(monkeypatch):
+    class Asks:
+        model = "fake"
+
+        def __init__(self):
+            self.n = 0
+
+        def generate(self, *a):
+            self.n += 1
+            if self.n == 1:
+                return {"text": "", "calls": [{"name": "save_grades", "args": {"entries": []}}], "raw": None}
+            return {"text": "ok", "calls": [], "raw": None}
+
+    fake = FakeClient()
+    _use(monkeypatch, fake)
+    chat_engine.run_turn(Asks(), [], "hi", "guest-1", {})
+    step = [e[2] for e in fake.log if e[0] == "update" and e[1] == "save_grades"][-1]
+    assert step["level"] == "ERROR" and "Guests can't save" in step["status_message"]
+
+
+def test_default_host_is_the_eu_cloud():
+    assert tracing.DEFAULT_HOST == "https://cloud.eu.langfuse.com"

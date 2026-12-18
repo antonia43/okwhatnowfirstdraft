@@ -62,3 +62,9 @@ def test_guests_and_unknown_ids_are_refused(fresh_db, uid):
     result = privacy.delete_account_data(uid, trace_deleter=lambda u: called.append(u))
     assert result["ok"] is False and not called
     assert _count("messages", "ana@example.com") == 2
+
+
+def test_users_are_told_they_talk_to_an_ai():
+    from utils.privacy import AI_NOTICE, PRIVACY_NOTICE
+
+    assert "AI system" in AI_NOTICE and "AI system" in PRIVACY_NOTICE

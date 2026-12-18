@@ -41,7 +41,7 @@ class FakeModel:
         self.fail = set()
         self.eliminate = {}
 
-    def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None, metadata=None):
+    def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None, metadata=None, response_schema=None):
         kind = metadata["type"]
         self.calls.append(kind)
         if kind in self.fail:
@@ -222,3 +222,41 @@ def test_quiz_save_reports_a_failed_database_write(env):
         call(env, "sector_quiz", {"answer": f"a{i}"})
     out = cf.call_function("save_sector_result", {}, "ana@x.com", env.session)
     assert not out["ok"] and "Could not save" in out["error"]
+
+
+def test_sector_report_comes_as_structured_data_and_is_rendered(monkeypatch):
+    import json
+
+    seen = {}
+
+    class Model:
+        def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None,
+                            metadata=None, response_schema=None):
+            seen["schema"] = response_schema
+            return json.dumps({
+                "sectors": [{"name": "Healthcare", "percent": 60, "why": "You like helping.",
+                             "careers": [{"title": "Nursing", "why": "Hands-on care"}], "degrees": ["Nursing"]},
+                            {"name": "Education", "percent": 40, "why": "You explain well.",
+                             "careers": [{"title": "Teacher", "why": "Patience"}], "degrees": ["Education"]}],
+                "hidden_strengths": [{"skill": "Empathy", "evidence": "Q2"}],
+                "next_steps": ["Explore nursing"], "profile_summary": "Caring."})
+
+    monkeypatch.setattr(qf, "_model", Model())
+    report = qf._sector_report([{"number": 1, "question": "q", "answer": "a"}], "ana@example.com")
+    sectors, primary = qf.parse_sectors(report)
+    assert sectors == {"Healthcare": 60, "Education": 40} and primary == "Healthcare"
+    assert "## Your Hidden Strengths" in report and seen["schema"]["required"][0] == "sectors"
+
+
+def test_degree_quiz_asks_for_structured_answers(monkeypatch):
+    seen = []
+
+    class Model:
+        def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None,
+                            metadata=None, response_schema=None):
+            seen.append((metadata["type"], response_schema is not None, temperature))
+            return '["Medicina"]'
+
+    monkeypatch.setattr(qf, "_model", Model())
+    qf._pick_candidates("health", ["Medicina", "Direito"], "u")
+    assert seen == [("degree_quiz_candidates", True, 0.2)]
