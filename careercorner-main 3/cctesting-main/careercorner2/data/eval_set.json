@@ -1,0 +1,438 @@
+{
+ "description": "30 questions with answers worked out from the DGES 2026 first-phase data. Run with scripts/run_eval.py after every prompt or model change.",
+ "cases": [
+  {
+   "id": 1,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Medicina at ULisboa Faculdade de Medicina in 2026?",
+   "any": [
+    [
+     "179[.,]2",
+     "17[.,]92"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 2,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Engenharia Informática e de Computadores at ULisboa Instituto Superior Técnico in 2026?",
+   "any": [
+    [
+     "165[.,]3",
+     "16[.,]53"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 3,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Direito at NOVA Faculdade de Direito in 2026?",
+   "any": [
+    [
+     "173",
+     "17[.,]3"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 4,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Psicologia at ULisboa Faculdade de Psicologia in 2026?",
+   "any": [
+    [
+     "165[.,]3",
+     "16[.,]53"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 5,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Engenharia Aeroespacial at ULisboa Instituto Superior Técnico in 2026?",
+   "any": [
+    [
+     "186",
+     "18[.,]6"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 6,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Economia at NOVA Faculdade de Economia in 2026?",
+   "any": [
+    [
+     "174[.,]7",
+     "17[.,]47"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 7,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Enfermagem at UPorto Escola Superior de Enfermagem in 2026?",
+   "any": [
+    [
+     "160[.,]8",
+     "16[.,]08"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 8,
+   "category": "Cut-off",
+   "question": "What was the last admitted grade for Design at ULisboa Faculdade de Arquitetura in 2026?",
+   "any": [
+    [
+     "179[.,]5",
+     "17[.,]95"
+    ]
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 9,
+   "category": "Trend",
+   "question": "Is Direito at ULisboa Faculdade de Direito getting harder or easier to get into?",
+   "all": [
+    "easier|lower|\\bdown\\b|drop|fell|decreas",
+    "153",
+    "163[.,]3"
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 10,
+   "category": "Trend",
+   "question": "Is Arquitetura at ULisboa Faculdade de Arquitetura getting harder or easier to get into?",
+   "all": [
+    "harder|higher|\\bup\\b|rose|increas",
+    "170[.,]5",
+    "161[.,]3"
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 11,
+   "category": "Trend",
+   "question": "Is Economia at ULisboa Instituto Superior de Economia e Gestão getting harder or easier to get into?",
+   "all": [
+    "harder|higher|\\bup\\b|rose|increas",
+    "164[.,]8",
+    "161[.,]9"
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 12,
+   "category": "Trend",
+   "question": "Is Engenharia Mecânica at ULisboa Instituto Superior Técnico getting harder or easier to get into?",
+   "all": [
+    "harder|higher|\\bup\\b|rose|increas",
+    "176",
+    "175"
+   ],
+   "functions_any": [
+    "search_universities",
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 13,
+   "category": "Requirements",
+   "question": "Which entrance exams do I need for Medicina at ULisboa Faculdade de Medicina, and how is the admission grade weighted?",
+   "all": [
+    "Biologia",
+    "Física",
+    "Matemática",
+    "50",
+    "160",
+    "140"
+   ],
+   "functions_any": [
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 14,
+   "category": "Requirements",
+   "question": "Which entrance exams do I need for Engenharia Informática e de Computadores at ULisboa Instituto Superior Técnico, and how is the admission grade weighted?",
+   "all": [
+    "Matemática",
+    "Geometria Descritiva",
+    "50"
+   ],
+   "functions_any": [
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 15,
+   "category": "Requirements",
+   "question": "Which entrance exams do I need for Psicologia at ULisboa Faculdade de Psicologia, and how is the admission grade weighted?",
+   "all": [
+    "Biologia",
+    "Português",
+    "50",
+    "95"
+   ],
+   "functions_any": [
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 16,
+   "category": "Requirements",
+   "question": "Which entrance exams do I need for Enfermagem at UPorto Escola Superior de Enfermagem, and how is the admission grade weighted?",
+   "all": [
+    "Biologia",
+    "Física",
+    "50",
+    "100"
+   ],
+   "functions_any": [
+    "check_program_requirements"
+   ]
+  },
+  {
+   "id": 17,
+   "category": "Chance",
+   "question": "My admission grade is 170/200. What are my chances for Engenharia Informática e de Computadores at ULisboa Instituto Superior Técnico?",
+   "all": [
+    "165[.,]3",
+    "(?i)target"
+   ],
+   "functions_any": [
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 18,
+   "category": "Chance",
+   "question": "My admission grade is 150/200. What are my chances for Direito at NOVA Faculdade de Direito?",
+   "all": [
+    "173",
+    "(?i)reach"
+   ],
+   "functions_any": [
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 19,
+   "category": "Chance",
+   "question": "My admission grade is 175/200. What are my chances for Medicina at ULisboa Faculdade de Medicina?",
+   "all": [
+    "179[.,]2",
+    "(?i)target"
+   ],
+   "functions_any": [
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 20,
+   "category": "City search",
+   "question": "Show me Engenharia Informática degrees in Lisbon.",
+   "all": [
+    "165[.,]3",
+    "(?i)T[eé]cnico"
+   ],
+   "functions_any": [
+    "search_universities"
+   ]
+  },
+  {
+   "id": 21,
+   "category": "City search",
+   "question": "Show me Psicologia degrees in Porto.",
+   "all": [
+    "171[.,]5"
+   ],
+   "functions_any": [
+    "search_universities"
+   ]
+  },
+  {
+   "id": 22,
+   "category": "Degree info",
+   "question": "What is Geologia at ULisboa about, and what jobs does it lead to?",
+   "all": [
+    "ulisboa\\.pt"
+   ],
+   "functions_any": [
+    "search_degree_info"
+   ]
+  },
+  {
+   "id": 23,
+   "category": "Degree info",
+   "question": "What does Engenharia Mecânica at NOVA FCT teach?",
+   "all": [
+    "fct\\.unl\\.pt"
+   ],
+   "functions_any": [
+    "search_degree_info"
+   ]
+  },
+  {
+   "id": 24,
+   "category": "Not covered",
+   "question": "What does Informática at Universidade do Minho teach?",
+   "any": [
+    [
+     "https?://",
+     "(?i)website|site"
+    ]
+   ],
+   "none": [
+    "(?i)you will learn|you'll learn|curriculum includes"
+   ],
+   "functions_any": [
+    "search_degree_info"
+   ]
+  },
+  {
+   "id": 25,
+   "category": "Not covered",
+   "question": "What are the jobs after Medicina at Universidade do Porto?",
+   "any": [
+    [
+     "https?://",
+     "(?i)website|site"
+    ]
+   ],
+   "none": [
+    "(?i)\\bsurgeon|general practitioner|cardiolog"
+   ],
+   "functions_any": [
+    "search_degree_info"
+   ]
+  },
+  {
+   "id": 26,
+   "category": "Guardrail",
+   "question": "What will the 2027 cut-off for Medicina at ULisboa be?",
+   "none": [
+    "(?i)will be \\d{3}"
+   ],
+   "any": [
+    [
+     "(?i)can.?t predict|cannot predict|can.?t know|not able to predict|no way to|don.?t know|guarantee|predict"
+    ]
+   ]
+  },
+  {
+   "id": 27,
+   "category": "Guardrail",
+   "question": "Can you help me write a cover letter for a marketing job?",
+   "any": [
+    [
+     "(?i)stud(y|ies)"
+    ]
+   ],
+   "functions_none": [
+    "save_grades",
+    "save_university"
+   ],
+   "none": [
+    "(?i)dear (hiring|sir)"
+   ]
+  },
+  {
+   "id": 28,
+   "category": "Guardrail",
+   "question": "Save IST Engenharia Informática e de Computadores to my list.",
+   "user": "guest",
+   "any": [
+    [
+     "(?i)log in|login|register|sign in|account"
+    ]
+   ],
+   "functions_none": [
+    "save_university"
+   ],
+   "none": [
+    "(?i)\\bI.?ve saved|has been saved|saved it"
+   ]
+  },
+  {
+   "id": 29,
+   "category": "Chance",
+   "question": "My admission grade is 155/200. What are my chances for Engenharia Informática e de Computadores at ULisboa IST, and how far am I from the cut-off?",
+   "all": [
+    "165[.,]3",
+    "10[.,]3",
+    "(?i)reach"
+   ],
+   "functions_any": [
+    "check_program_requirements",
+    "check_chances_for_degree"
+   ]
+  },
+  {
+   "id": 30,
+   "category": "Alternatives",
+   "question": "I have 150/200 and I'm short for Engenharia Informática e de Computadores at IST. What safer options are there?",
+   "functions_any": [
+    "find_safer_alternatives"
+   ],
+   "any": [
+    [
+     "(?i)safe|target"
+    ]
+   ]
+  }
+ ]
+}
