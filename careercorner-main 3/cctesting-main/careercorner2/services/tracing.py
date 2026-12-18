@@ -7,6 +7,9 @@ import contextlib
 import hashlib
 import os
 
+# Langfuse Cloud, EU region (where the course asks us to keep traces). LANGFUSE_HOST overrides it.
+DEFAULT_HOST = "https://cloud.eu.langfuse.com"
+
 _client = None
 _tried = False
 
@@ -36,7 +39,7 @@ def client():
         from langfuse import Langfuse
 
         _client = Langfuse(public_key=public, secret_key=secret,
-                           host=_secret("LANGFUSE_HOST") or "https://cloud.langfuse.com")
+                           host=_secret("LANGFUSE_HOST") or DEFAULT_HOST)
     except Exception:
         _client = None
     return _client

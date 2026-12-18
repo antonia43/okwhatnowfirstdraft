@@ -16,13 +16,13 @@ import json
 import os
 from datetime import datetime
 
+from config import models, prompts, schemas
 from utils.dges import find_programs
 from utils.grades import (
     calculate_cif,
     normalize_grades_data,
 )
 
-GRADES_MODEL_NAME = "gemini-3.8-flash"
 DEFAULT_YEAR = "12th Grade (Completed)"
 YEARS = ("10th", "11th", "12th")
 
@@ -221,54 +221,29 @@ def compare_with_saved_universities(user_id, student_grade_200, margin_200=None)
 
 # ---- reading a transcript with Gemini -----------------------------------------
 
-PORTUGUESE_PROMPT = """Analyze this PORTUGUESE student transcript and extract ALL grades.
-Return ONLY valid JSON in this exact format:
-{
-  "student_type": "portuguese",
-  "current_year": "10th Grade / 11th Grade / 12th Grade (In Progress) / 12th Grade (Completed)",
-  "track": "Ciências e Tecnologias / Ciências Socioeconómicas / Línguas e Humanidades / Artes Visuais",
-  "grades": {
-    "10th": {"Português": 15, "Matemática A": 17, "Inglês": 16, ...},
-    "11th": {"Português": 16, "Física e Química A": 18, ...},
-    "12th": {"Português": 17, ...},
-    "exams": {"Português (639)": 150, "Matemática A (635)": 170, ...}
-  }
-}
-
-Rules:
-- Extract ALL visible subjects and grades
-- Grades are 0-20 scale for subjects, 0-200 for exams
-- If year or track unclear, make best guess
-- Return ONLY JSON, no explanations"""
-
-INTERNATIONAL_PROMPT = """Analyze this INTERNATIONAL student transcript and extract ALL grades.
-Return ONLY valid JSON in this exact format:
-{
-  "student_type": "international",
-  "country": "country name or Unknown",
-  "grade_scale": "e.g., 0-100, A-F, 1-5",
-  "subjects": [
-    {"name": "Mathematics", "grade": "95", "year": "11th Grade"},
-    {"name": "Physics", "grade": "A", "year": "12th Grade"},
-    {"name": "Chemistry", "grade": "4.0", "year": "10th Grade"}
-  ],
-  "current_year": "best guess of student's current year",
-  "school_type": "if visible (IB, A-Levels, etc.)"
-}
-
-Rules:
-- Extract ALL visible subjects with their exact grades
-- Keep grade format as shown (numbers, letters, GPA)
-- If year not shown, use "N/A"
-- Return ONLY JSON, no explanations"""
 
 
 def _default_model():
-    """Gemini wrapper, created only when needed so the app boots without a key."""
-    from services.langfuse_helper import LangfuseGeminiWrapper
+    """The model client, created only when needed so the app boots without a key."""
+    from services.gemini_client import GeminiClient
     from utils.gemini_key import get_gemini_api_key
 
-    return LangfuseGeminiWrapper(api_key=get_gemini_api_key(), model=GRADES_MODEL_NAME)
+    return GeminiClient(api_key=get_gemini_api_key(), model=models.GRADES_MODEL)
+
+
+def _grades_as_dict(grades):
+    """{"10th": {"Português": 15}} from the model's {"10th": [{"subject": "Português", "grade": 15}]}.
+
+    The older dictionary form is passed through unchanged.
+    """
+    out = {}
+    for section, value in (grades or {}).items():
+        if isinstance(value, list):
+            out[section] = {str(item["subject"]): item["grade"] for item in value
+                            if isinstance(item, dict) and "subject" in item and "grade" in item}
+        else:
+            out[section] = value
+    return out
 
 
 def parse_extraction(text):
@@ -282,6 +257,7 @@ def parse_extraction(text):
         raise GradeExtractionError(f"Could not parse AI response: {e}") from e
 
     if data.get("student_type") == "portuguese":
+        data["grades"] = _grades_as_dict(data.get("grades"))
         return {
             "student_type": "portuguese",
             "current_year": data.get("current_year", DEFAULT_YEAR),
@@ -303,7 +279,9 @@ def parse_extraction(text):
 def extract_grades_from_file(file_bytes, mime_type, student_type="portuguese",
                              user_id=None, session_id=None, model=None):
     """Read grades from a transcript image or PDF with Gemini (multimodal)."""
-    prompt = PORTUGUESE_PROMPT if student_type == "portuguese" else INTERNATIONAL_PROMPT
+    portuguese = student_type == "portuguese"
+    prompt = prompts.PORTUGUESE_GRADES_PROMPT if portuguese else prompts.INTERNATIONAL_GRADES_PROMPT
+    schema = schemas.PORTUGUESE_GRADES if portuguese else schemas.INTERNATIONAL_GRADES
     model = model or _default_model()
     try:
         raw = model.generate_content_multimodal(
@@ -312,7 +290,8 @@ def extract_grades_from_file(file_bytes, mime_type, student_type="portuguese",
             mime_type=mime_type,
             user_id=user_id,
             session_id=session_id,
-            temperature=0.1,
+            temperature=models.TEMPERATURES["grades_extraction"],
+            response_schema=schema,
             metadata={"type": "grades_extraction"},
         )
     except Exception as e:

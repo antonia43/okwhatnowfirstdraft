@@ -12,6 +12,7 @@ import json
 import re
 from datetime import datetime
 
+from config import models, prompts, schemas
 from services.chat_functions import chat_function
 from utils.dges import load_dges_df
 
@@ -28,13 +29,15 @@ def _get_model():
     return _default_model()
 
 
-def _ask(prompt, system_instruction, temperature, kind, user_id=None):
+def _ask(prompt, system_instruction, kind, user_id=None, schema=None):
+    """One model call. The temperature comes from config.models.TEMPERATURES; with a schema the answer is JSON."""
     return _get_model().generate_content(
         prompt=prompt,
         system_instruction=system_instruction,
-        temperature=temperature,
+        temperature=models.TEMPERATURES[kind],
         user_id=user_id,
         session_id=None,
+        response_schema=schema,
         metadata={"type": kind},
     )
 
@@ -79,44 +82,9 @@ def _next_sector_question(answers, user_id):
     if answers:
         context = "Previous answers:\n" + "\n".join(
             f"Q{a['number']}: {a['question']}\nA: {a['answer'][:100]}..." for a in answers[-3:])
-    prompt = f"""You are a creative career counselor designing a fun, engaging personality quiz.
-
-Current question number: {q_num + 1} of {SECTOR_QUESTIONS}
-
-{context if context else "This is the first question."}
-
-CRITICAL RULES - NO EXCEPTIONS:
-1. ONE question ONLY
-2. 15 WORDS MAXIMUM
-3. NO career/job/school/work references EVER
-4. NO abstract philosophical questions (avoid "meaning of life" type questions)
-5. Make it FUN, relatable, and concrete
-6. Questions should be about PREFERENCES, SCENARIOS, or REACTIONS
-7. NO questions from ANY previous conversation
-
-GOOD QUESTION TYPES:
-- Scenarios: "You find $100 on the street. What do you do?"
-- Preferences: "Would you rather live in the mountains or by the ocean?"
-- Reactions: "A friend cancels plans last minute. How do you feel?"
-- Imagination: "You can have dinner with anyone, dead or alive. Who?"
-- Memories: "What's your favorite childhood memory?"
-- Choices: "Netflix all day or outdoor adventure?"
-
-BAD QUESTION TYPES:
-- Too abstract: "What gives your life purpose?"
-- Too philosophical: "What is the nature of consciousness?"
-- Too vague: "How do you see yourself?"
-- Career-related: "What job interests you?"
-
-REVEAL: personality traits, values, thinking style, preferences
-
-Return ONLY the question. NO explanation."""
     try:
-        question = _ask(
-            prompt,
-            "Return ONLY one fun, concrete question under 15 words. NO abstract philosophy. "
-            "NO career references. Make it relatable and easy to answer.",
-            0.8, "adaptive_career_question", user_id).strip()
+        question = _ask(prompts.sector_question_prompt(q_num + 1, SECTOR_QUESTIONS, context),
+                        prompts.SECTOR_QUESTION_SYSTEM, "adaptive_career_question", user_id).strip()
         if question:
             return question
     except Exception:
@@ -124,88 +92,34 @@ Return ONLY the question. NO explanation."""
     return FALLBACK_QUESTIONS[q_num % len(FALLBACK_QUESTIONS)]
 
 
+def _render_sector_report(data):
+    """The report students read, written from the model's structured answer."""
+    lines = ["# Your Career Discovery Results", "", "## Top Career Sectors & Paths", ""]
+    for i, sector in enumerate(data.get("sectors", []), 1):
+        lines += [f"### {i}. {sector['name']} ({int(sector['percent'])}%)", "", "**Why this sector:**", sector.get("why", ""), "",
+                  f"**Specific career paths within {sector['name']}:**"]
+        lines += [f"- **{c['title']}**: {c.get('why', '')}" for c in sector.get("careers", [])]
+        lines += ["", "**Degrees to explore:**"] + [f"- {d}" for d in sector.get("degrees", [])] + ["", "---", ""]
+    lines += ["## Your Hidden Strengths", ""]
+    lines += [f"{n}. **{h['skill']}**: {h.get('evidence', '')}" for n, h in enumerate(data.get("hidden_strengths", []), 1)]
+    lines += ["", "## Next Steps", ""]
+    lines += [f"{n}. {step}" for n, step in enumerate(data.get("next_steps", []), 1)]
+    lines += ["", "## Your Profile Summary", data.get("profile_summary", ""), "", "---",
+              f"*Report generated {datetime.now().strftime('%Y-%m-%d')}*"]
+    return "\n".join(lines)
+
+
 def _sector_report(answers, user_id):
     qa_text = "\n\n".join(f"Q{a['number']}: {a['question']}\nAnswer: {a['answer']}" for a in answers)
-    prompt = f"""You are an expert career psychologist analyzing quiz responses to find the BEST career sectors for this student.
-
-QUIZ RESPONSES:
-{qa_text}
-
-ANALYSIS TASK:
-1. Identify TOP 1-3 BROAD SECTORS with fit percentages (must add to 100%)
-2. Within each sector, find 2-3 SPECIFIC CAREER PATHS
-3. Reveal hidden skills with evidence from answers
-
-BROAD SECTORS TO CHOOSE FROM:
-{SECTORS}
-
-IMPORTANT RULES:
-- Give 1-3 broad sectors with percentages that SUM TO 100%
-- If only 1 sector fits → give it 100%
-- If 2-3 sectors → split the percentage (e.g., Healthcare 60%, Education 40%)
-- Then for EACH sector, list specific career paths
-
-OUTPUT FORMAT (strict markdown):
-
-# Your Career Discovery Results
-
-## Top Career Sectors & Paths
-
-### 1. Healthcare (60%)
-
-**Why this sector:**
-[2-3 sentences with evidence from their answers]
-
-**Specific career paths within Healthcare:**
-- **Nursing**: [Why it fits]
-- **Physiotherapy**: [Why it fits]
-- **Pharmacy**: [Why it fits]
-
-**Degrees to explore:**
-- Nursing
-- Physiotherapy
-- Pharmacy
-
----
-
-### 2. Education (40%)
-
-**Why this sector:**
-[2-3 sentences with evidence from their answers]
-
-**Specific career paths within Education:**
-- **Primary Teacher**: [Why it fits]
-- **Educational Psychologist**: [Why it fits]
-- **Special Needs Coordinator**: [Why it fits]
-
-**Degrees to explore:**
-- Primary Education
-- Educational Psychology
-- Special Education
-
----
-
-## Your Hidden Strengths
-
-1. **[Skill Name]**: [Evidence from answer]
-2. **[Skill Name]**: [Evidence from answer]
-3. **[Skill Name]**: [Evidence from answer]
-4. **[Skill Name]**: [Evidence from answer]
-
-## Next Steps
-
-1. Explore degrees in [Primary Sector]
-2. Research careers: [3 specific job titles]
-3. Develop: [2 skills to enhance fit]
-
-## Your Profile Summary
-[2-3 sentences describing unique approach/style/values]
-
----
-*Report generated {datetime.now().strftime('%Y-%m-%d')}*
-"""
-    return _ask(prompt, "You are an expert career psychologist. Give broad sectors with % AND specific paths within them.",
-                0.6, "career_discovery_report", user_id)
+    answer = _ask(prompts.sector_report_prompt(qa_text, SECTORS), prompts.SECTOR_REPORT_SYSTEM,
+                  "career_discovery_report", user_id, schema=schemas.SECTOR_REPORT)
+    try:
+        data = _parse_json(answer)
+    except ValueError:
+        return answer  # not JSON: already a written report
+    if not isinstance(data, dict) or not data.get("sectors"):
+        return answer
+    return _render_sector_report(data)
 
 
 def parse_sectors(report):
@@ -310,16 +224,8 @@ def degree_names(df=None):
 
 
 def _pick_candidates(field, names, user_id):
-    prompt = f"""TASK: SELECT_DEGREES
-
-A student in Portugal is interested in this field: "{field}"
-
-Here are all the degree names offered in Portugal, one per line:
-{chr(10).join(names)}
-
-Return ONLY a JSON array with the degree names (copied exactly as written above) that belong to this field
-or are closely related to it. Include every real match, but no unrelated degrees."""
-    picked = _parse_json(_ask(prompt, "Return only a JSON array of strings.", 0.2, "degree_quiz_candidates", user_id))
+    picked = _parse_json(_ask(prompts.degree_candidates_prompt(field, names), prompts.JSON_ARRAY_SYSTEM,
+                              "degree_quiz_candidates", user_id, schema=schemas.DEGREE_CANDIDATES))
     valid = set(names)
     out = []
     for name in picked if isinstance(picked, list) else []:
@@ -333,23 +239,8 @@ def _history(state):
 
 
 def _next_degree_question(state, user_id):
-    prompt = f"""TASK: NEXT_QUESTION
-
-A student is exploring the field "{state['field']}". These degrees are still possible:
-{chr(10).join(state['remaining'])}
-
-Questions already asked, with answers:
-{_history(state)}
-
-Write the NEXT question. It must:
-- be about what the student enjoys, wants to do day to day, or how they like to work (never name a degree)
-- be easy to answer in a few words, ideally a choice between two things
-- split the remaining degrees as evenly as it can, so the answer rules some of them out
-- not repeat or rephrase an earlier question
-- be under 20 words
-
-Return ONLY JSON like {{"question": "..."}}"""
-    data = _parse_json(_ask(prompt, "Return only JSON.", 0.6, "degree_quiz_question", user_id))
+    data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state)),
+                            prompts.JSON_SYSTEM, "degree_quiz_question", user_id, schema=schemas.DEGREE_QUESTION))
     question = str(data.get("question", "")).strip() if isinstance(data, dict) else ""
     if not question:
         raise ValueError("No question came back")
@@ -358,21 +249,9 @@ Return ONLY JSON like {{"question": "..."}}"""
 
 def _eliminate(state, answer, user_id):
     """Rule out degrees the answer makes unlikely, always keeping at least 3."""
-    prompt = f"""TASK: ELIMINATE
-
-Field: "{state['field']}"
-Degrees still possible:
-{chr(10).join(state['remaining'])}
-
-Question: {state['current']}
-Student's answer: {answer}
-
-Which of the remaining degrees does this answer make a poor fit? Only name degrees that clearly don't match
-what the student said. If the answer doesn't rule anything out, return an empty list.
-
-Return ONLY JSON like {{"eliminate": ["Degree name", ...]}} using names copied exactly from the list."""
     try:
-        data = _parse_json(_ask(prompt, "Return only JSON.", 0.2, "degree_quiz_eliminate", user_id))
+        data = _parse_json(_ask(prompts.degree_eliminate_prompt(state["field"], state["remaining"], state["current"], answer),
+                                prompts.JSON_SYSTEM, "degree_quiz_eliminate", user_id, schema=schemas.DEGREE_ELIMINATE))
         names = data.get("eliminate", []) if isinstance(data, dict) else []
     except Exception:
         names = []
@@ -388,22 +267,10 @@ Return ONLY JSON like {{"eliminate": ["Degree name", ...]}} using names copied e
 
 def _final_picks(state, user_id):
     remaining = state["remaining"]
-    prompt = f"""TASK: FINAL_PICK
-
-Field: "{state['field']}"
-Degrees left:
-{chr(10).join(remaining)}
-
-The student's answers:
-{_history(state)}
-
-Choose the {DEGREE_RESULTS} degrees that fit this student best, best first, and give each a one-sentence reason
-that refers to what the student said. Use names copied exactly from the list.
-
-Return ONLY JSON like {{"top": [{{"degree": "...", "reason": "..."}}]}}"""
     picks = []
     try:
-        data = _parse_json(_ask(prompt, "Return only JSON.", 0.3, "degree_quiz_final", user_id))
+        data = _parse_json(_ask(prompts.degree_final_prompt(state["field"], remaining, _history(state), DEGREE_RESULTS),
+                                prompts.JSON_SYSTEM, "degree_quiz_final", user_id, schema=schemas.DEGREE_FINAL))
         for item in data.get("top", []) if isinstance(data, dict) else []:
             name = item.get("degree") if isinstance(item, dict) else None
             if name in remaining and name not in [p["degree"] for p in picks]:
