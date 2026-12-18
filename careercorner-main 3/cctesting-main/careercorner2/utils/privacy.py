@@ -10,10 +10,17 @@ from utils.db import connect
 USER_TABLES = ("messages", "conversations", "saved_universities", "user_quizzes", "user_cvs",
                "professional_reports", "student_profile")
 
+AI_NOTICE = ("You are talking to an AI system, not a person. It can make mistakes, so check important details "
+             "(cut-offs, exams, deadlines) with DGES or the university.")
+
 LOGGING_NOTICE = ("Conversations are logged to help us improve the app: your messages, the answers and the functions "
                   "used, and any grades file you attach. Don't share anything you wouldn't want logged.")
 
 PRIVACY_NOTICE = """
+**You are talking to an AI**
+
+The assistant is an AI system (Google Gemini), not a person. It answers from official DGES data and the university pages we collected, and it can still make mistakes.
+
 **What we keep, and why**
 
 - **Your account** (logged-in students only): name, email and a login. With Google sign-in we get only your name and email.
