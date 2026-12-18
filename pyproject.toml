@@ -1,0 +1,25 @@
+[project]
+name = "okay-now-what"
+version = "1.0.0"
+description = "Okay, now what? An AI study advisor for students in Portugal (NOVA IMS capstone)"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "streamlit",
+    "google-genai==1.41.0",
+    "langfuse",
+    "python-dotenv",
+    "reportlab",
+    "werkzeug",
+    "folium",
+    "streamlit-folium",
+    "PyPDF2",
+    "docx2txt",
+    "psycopg[binary]",
+    "xlrd",
+    "requests",
+    "pandas",
+    "beautifulsoup4",
+]
+
+[dependency-groups]
+dev = ["pytest"]
