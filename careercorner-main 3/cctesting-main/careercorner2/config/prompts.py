@@ -78,16 +78,27 @@ Rules:
 - Leave a list empty when the document has nothing for it"""
 
 
-def portuguese_grades_prompt(student_name=""):
-    """The prompt for reading a Portuguese document, with the student's name when we know it."""
+def portuguese_grades_prompt(student_name="", row_number=0, school_year=""):
+    """The prompt for reading a Portuguese document, with the student's name or row number when we know it."""
     name = (student_name or "").strip()
-    if name:
+    row = int(row_number or 0)
+    if row > 0:
+        who = (f"\n\nThe student is in row number {row} of the list. Count the rows from the first row of grades "
+               "under the column headings, from top to bottom, and count EVERY row, also the ones with only "
+               '"MT", "TR", "AM" or "-" (those are students too). Use ONLY row number ' + str(row) + ". "
+               "Read each column of that row on the same horizontal line, and do not mix it with the row above or "
+               'below. For a list with columns "FJ, FI, CF, AL", use the CF column (the final grade, 0-20); skip '
+               'cells with "-", "MT", "TR" or "AM". Subject names come from the column headings. If the row cannot '
+               "be read with certainty, leave all lists of grades empty.")
+    elif name:
         who = (f'\n\nThe student is called: {name}. If the document lists several students, use ONLY the row of '
                "this student (the name on the row must contain the first and the last name given). If there is no "
                "such row, or two rows could match, leave all lists of grades empty.")
     else:
-        who = ("\n\nYou were not told the student's name. If the document lists several students, do not guess: "
-               "leave all lists of grades empty.")
+        who = ("\n\nYou were not told the student's name or row. If the document lists several students, do not "
+               "guess: leave all lists of grades empty.")
+    if school_year in ("10th", "11th", "12th"):
+        who += f' Put the grades of the list under "{school_year}".'
     return PORTUGUESE_GRADES_PROMPT + who
 
 
