@@ -258,3 +258,28 @@ def test_the_right_row_is_read_and_shown_to_the_student():
 def test_another_students_row_is_refused():
     out, _ = _read(_pauta_answer("ADRIAN ROTAR", 137), "afonso alexandre")
     assert "Could not find afonso alexandre" in out["error"] and "entries" not in out
+
+
+# ---- a list without names: the student gives the line number ------------------------------
+
+def test_a_list_without_names_is_read_by_line_number():
+    from services import grade_functions as gf
+
+    out, model = _read(_pauta_answer("", 12), "")
+    assert "number of their line" in out["error"]  # no name and no line: ask for one of them
+    original = gf.grade_tools.extract_grades_from_file
+    seen = {}
+
+    def fake(file_bytes, mime, student_type="portuguese", **kw):
+        seen.update(kw)
+        return original(file_bytes, mime, student_type, model=model, **kw)
+
+    gf.grade_tools.extract_grades_from_file = fake
+    try:
+        out = gf.read_uploaded_grades("ana@example.com", {"upload": {"bytes": b"x", "mime": "image/jpeg"}}, "",
+                                      row_number=12, school_year="12th")
+    finally:
+        gf.grade_tools.extract_grades_from_file = original
+    assert out["row_read"] == "line 12" and out["entries"]
+    assert seen["row_number"] == 12 and "row number 12" in model.prompt and '"12th"' in model.prompt
+    assert "EVERY row" in model.prompt and "CF column" in model.prompt
