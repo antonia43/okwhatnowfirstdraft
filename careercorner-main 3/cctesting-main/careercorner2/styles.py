@@ -480,6 +480,17 @@ section[role="dialog"] [data-testid="stCaptionContainer"] {{
 opacity: 1 !important;
 }}
 
+/* The AI and logging notices: smaller, lighter and italic, so they read as a notice */
+section[role="dialog"] [data-testid="stCaptionContainer"] p {{
+font-size: 0.8rem !important;
+font-weight: 400 !important;
+font-style: italic !important;
+line-height: 1.4 !important;
+color: #5C5C80 !important;
+-webkit-text-fill-color: #5C5C80 !important;
+letter-spacing: 0 !important;
+}}
+
 section[role="dialog"] [data-baseweb="tab-list"] [data-baseweb="tab"] p,
 section[role="dialog"] [role="tab"] p {{
 font-family: 'Chakra Petch', 'Barlow', sans-serif !important;
