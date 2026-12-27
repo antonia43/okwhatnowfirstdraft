@@ -580,7 +580,7 @@ def create_progress_bar(percentage, label="Progress", color="purple"):
     return st.markdown(progress_html, unsafe_allow_html=True)
 
 
-CHAT_BACKGROUND = "data/wpp4.avif"
+CHAT_BACKGROUND = "data/wpp5.avif"
 
 
 def chat_background_css(image_path: str = CHAT_BACKGROUND) -> str:
