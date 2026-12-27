@@ -53,20 +53,43 @@ STYLE
 
 # ---- reading a transcript (answer shape: schemas.PORTUGUESE_GRADES / INTERNATIONAL_GRADES) -------------
 
-PORTUGUESE_GRADES_PROMPT = """Analyze this Portuguese student transcript and extract ALL grades.
+PORTUGUESE_GRADES_PROMPT = """Analyze this Portuguese student document and extract the grades.
 
 Fill in the fields of the answer:
 - student_type: "portuguese"
-- current_year: one of "10th Grade", "11th Grade", "12th Grade (In Progress)", "12th Grade (Completed)"
-- track: one of "Ciências e Tecnologias", "Ciências Socioeconómicas", "Línguas e Humanidades", "Artes Visuais"
+- current_year: one of "10th Grade", "11th Grade", "12th Grade (In Progress)", "12th Grade (Completed)",
+  only if the document shows it. Otherwise "" (empty). Do not guess.
+- track: one of "Ciências e Tecnologias", "Ciências Socioeconómicas", "Línguas e Humanidades", "Artes Visuais",
+  only if the document shows it. Otherwise "" (empty). Do not guess.
 - grades: a list of {subject, grade} for each of "10th", "11th" and "12th" (school subjects, 0-20, for example
   Português 15, Matemática A 17) and for "exams" (national exams, 0-200, for example "Português (639)" 150)
+- many_students: true if the document lists several students (for example a class results list, a "pauta"),
+  false if it is the transcript of one student
+- matched_name: when many_students is true, the name exactly as written on the row the grades come from,
+  otherwise ""
 
 Rules:
-- Extract ALL visible subjects and grades
+- Extract ALL visible subjects and grades of the student
 - Grades are 0-20 scale for subjects, 0-200 for exams
-- If year or track unclear, make best guess
-- Leave a list empty when the transcript has nothing for it"""
+- In an exam results list the subject is in the header (for example "Disciplina: 635 Matemática A") and the
+  "Pontos" column is the 0-200 grade ("Valores" is the same grade on the 0-20 scale). Use Pontos and write the
+  subject as "Matemática A (635)".
+- Never take the grades of another student. Never use the first row of a list just because it is first.
+- Leave a list empty when the document has nothing for it"""
+
+
+def portuguese_grades_prompt(student_name=""):
+    """The prompt for reading a Portuguese document, with the student's name when we know it."""
+    name = (student_name or "").strip()
+    if name:
+        who = (f'\n\nThe student is called: {name}. If the document lists several students, use ONLY the row of '
+               "this student (the name on the row must contain the first and the last name given). If there is no "
+               "such row, or two rows could match, leave all lists of grades empty.")
+    else:
+        who = ("\n\nYou were not told the student's name. If the document lists several students, do not guess: "
+               "leave all lists of grades empty.")
+    return PORTUGUESE_GRADES_PROMPT + who
+
 
 INTERNATIONAL_GRADES_PROMPT = """Analyze this INTERNATIONAL student transcript and extract ALL grades.
 

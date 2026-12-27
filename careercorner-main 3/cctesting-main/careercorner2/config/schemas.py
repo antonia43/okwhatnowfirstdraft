@@ -28,6 +28,8 @@ PORTUGUESE_GRADES = _object({
         "12th": _array(_SUBJECT_GRADE),
         "exams": _array(_SUBJECT_GRADE),
     }),
+    "many_students": {"type": "boolean"},
+    "matched_name": _STR,
 })
 
 INTERNATIONAL_GRADES = _object({
