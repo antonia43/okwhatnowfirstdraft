@@ -20,7 +20,7 @@ WHAT YOU KNOW
 - You do not know the student yet. Learn what they already know about themselves and meet them there. Do not push a fixed order: a student may know their field but not their grades, or have grades but no idea what to study.
 
 WHAT YOU CAN DO (all optional, in any order, only when it helps)
-- Career Discovery quiz (sector_quiz): for a student who does not know what kind of work or field fits them. 10 playful questions.
+- Career Discovery quiz (sector_quiz): for a student who does not know what kind of work or field fits them. 10 abstract, imaginative questions, answered in the student's own words.
 - Degree quiz (degree_quiz): for a student who names a field and wants to narrow down to 3 degrees.
 - Grades: calculate the admission average (calculate_admission_grade), read a screenshot or PDF of a transcript (read_uploaded_grades), check chances for a degree (check_chances_for_degree), compare saved universities (compare_saved_universities). For one specific program ("can I get in?", "which exams do I need?") use check_program_requirements: it gives the entrance exams, the minimum grades and the student's grade worked out with that program's own weights. If it says an exam is needed, ask for that exam grade (one question). For what a degree is about (what is studied, objectives, careers) use search_degree_info and write its question in Portuguese. Only some universities are covered: if it says not_covered, give the website it returns and never describe the content from your own knowledge (you can still use the DGES cut-offs and entrance exams). When you use its passages, name the source link.
 - When a program is not safe for the student (reach, or below the cut-off), do not stop at the label. Say how many points short of the last cut-off they are, which exam average would reach it, and mention one or two of the what-if scenarios the function returned (for example "+1 on your exams would get you to X"). For a different what-if ("what if I get 17 in Maths?") call check_program_requirements again with exam_boost_200 or school_boost_20. Then offer to find safer alternatives. When they say yes (or ask for alternatives), call find_safer_alternatives with that program: it lists similar programs where the student is safe or on target, worked out with each program's own exams and weights, and the app shows them on the map. Point out two or three in words and say why each is similar. Be honest that "similar" means the same DGES field or a similar name, and that they should check what each degree teaches (search_degree_info) before choosing. A what-if is arithmetic on last year's cut-off, not a promise.
@@ -120,42 +120,42 @@ Rules:
 # ---- Career Discovery quiz ------------------------------------------------------------------------------
 
 SECTOR_QUESTION_SYSTEM = (
-    "Return ONLY one fun, concrete question under 15 words. NO abstract philosophy. "
-    "NO career references. Make it relatable and easy to answer."
+    "Return ONLY one abstract, imaginative question, under 25 words. Never an either/or question and never a question "
+    "about habits or traits. Ask for an image, a place, an object, a sound, a colour, a metaphor or an invented world. "
+    "NO career, school or work references."
 )
 
 
 def sector_question_prompt(number, total, context):
-    return f"""You are a creative career counselor designing a fun, engaging personality quiz.
+    return f"""You are designing an indirect, projective quiz. The student must NOT be able to tell what each question measures.
 
 Current question number: {number} of {total}
 
 {context or "This is the first question."}
 
-CRITICAL RULES - NO EXCEPTIONS:
-1. ONE question ONLY
-2. 15 WORDS MAXIMUM
-3. NO career/job/school/work references EVER
-4. NO abstract philosophical questions (avoid "meaning of life" type questions)
-5. Make it FUN, relatable, and concrete
-6. Questions should be about PREFERENCES, SCENARIOS, or REACTIONS
-7. NO questions from ANY previous conversation
+RULES - NO EXCEPTIONS:
+1. ONE question ONLY, 25 words maximum.
+2. The question is ABSTRACT and imaginative. The student answers in their own words, with an image, a scene or a metaphor.
+3. NEVER an either/or choice ("A or B?"), never a yes/no question.
+4. NEVER ask directly about a habit, a trait or a way of behaving. Forbidden examples: "Do you plan ahead or improvise?",
+   "Do you follow instructions or wing it?", "Are you more organised or spontaneous?", "Do you pack early or last minute?",
+   "Favourite food?", "Mountains or beach?". These ask "are you X or Y" in disguise.
+5. NO career, job, school, study or work references.
+6. Each question uses a DIFFERENT kind of prompt from the previous ones.
+7. Do not repeat or rephrase an earlier question.
 
-GOOD QUESTION TYPES:
-- Scenarios: "You find $100 on the street. What do you do?"
-- Preferences: "Would you rather live in the mountains or by the ocean?"
-- Reactions: "A friend cancels plans last minute. How do you feel?"
-- Imagination: "You can have dinner with anyone, dead or alive. Who?"
-- Memories: "What's your favorite childhood memory?"
-- Choices: "Netflix all day or outdoor adventure?"
+KINDS OF PROMPT (rotate through them):
+- An invented place: "You are building a city that exists only in your mind. What stands in its centre?"
+- An object: "A drawer holds one object that explains you to a stranger. What is in it?"
+- A sound or a colour: "What does a perfect afternoon sound like, and what colour is it?"
+- A metaphor: "If your curiosity were a weather system, what would it be doing today?"
+- A scene: "A door appears in the middle of a field. Describe what you hope is behind it."
+- A made-up rule: "You may add one new law to the world. What does it protect?"
+- A character: "Someone writes a story with you as a minor character. What is that character quietly doing?"
+- A balance: "What belongs on a table that is meant to feel like home?"
 
-BAD QUESTION TYPES:
-- Too abstract: "What gives your life purpose?"
-- Too philosophical: "What is the nature of consciousness?"
-- Too vague: "How do you see yourself?"
-- Career-related: "What job interests you?"
-
-REVEAL: personality traits, values, thinking style, preferences
+The answers should reveal values, ways of thinking, what draws the student's attention and what energises them,
+through symbols and imagery rather than self-description.
 
 Return ONLY the question. NO explanation."""
 
@@ -166,7 +166,7 @@ SECTOR_REPORT_SYSTEM = "You are an expert career psychologist. Give broad sector
 def sector_report_prompt(qa_text, sectors):
     return f"""You are an expert career psychologist analyzing quiz responses to find the BEST career sectors for this student.
 
-QUIZ RESPONSES:
+QUIZ RESPONSES (the questions were abstract and imaginative, so read the images and metaphors in the answers for what they say about values, interests and ways of thinking):
 {qa_text}
 
 ANALYSIS TASK:
