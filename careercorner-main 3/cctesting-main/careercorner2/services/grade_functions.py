@@ -189,20 +189,40 @@ def grades_to_entries(grades):
 
 @chat_function(
     "read_uploaded_grades",
-    "Read the grades from the screenshot or PDF the student just uploaded (a Portuguese school transcript). "
-    "Nothing is calculated or saved. Show the student what was read and ask them to check it, then use "
-    "calculate_admission_grade or save_grades with the corrected entries.",
+    "Read the grades from the screenshot or PDF the student just uploaded (a Portuguese school transcript, or a "
+    "national exam results list). Nothing is calculated or saved. Show the student what was read and ask them to "
+    "check it, then use calculate_admission_grade or save_grades with the corrected entries. If the file is a "
+    "list of many students, pass the student's full name as student_name, exactly as the student wrote it: only "
+    "that student's row is read. If the student has not given their name, ask for it first.",
+    {"properties": {
+        "student_name": {"type": "string",
+                         "description": "The student's name as they gave it. Needed when the file lists many students"}}},
     uses_session=True,
 )
-def read_uploaded_grades(user_id, session):
+def read_uploaded_grades(user_id, session, student_name=""):
     upload = (session or {}).get("upload")
     if not upload:
         return {"error": "No file has been uploaded. Ask the student to attach a screenshot or PDF of their grades."}
-    data = grade_tools.extract_grades_from_file(upload["bytes"], upload["mime"], "portuguese", user_id=user_id)
+    name = (student_name or "").strip()
+    data = grade_tools.extract_grades_from_file(upload["bytes"], upload["mime"], "portuguese", user_id=user_id,
+                                                student_name=name)
     if data.get("student_type") != "portuguese":
         return {"error": "This looks like a non-Portuguese transcript. Grades from other countries are not supported yet."}
+    if data.get("many_students"):
+        if not name:
+            return {"error": "This file lists many students. Ask the student for their full name as it is written "
+                             "on the list, then read the file again with student_name."}
+        if not grade_tools.names_match(name, data.get("matched_name")):
+            return {"error": f"Could not find {name} on this list (or more than one row could match). Ask the student "
+                             "for their full name as written on the list, or to type the grade."}
     entries, skipped = grades_to_entries(data.get("grades"))
     if not entries:
         return {"error": "No grades could be read from this file. Ask for a clearer picture or the grades typed in."}
-    return {"entries": entries, "count": len(entries), "skipped": skipped,
-            "current_year": data.get("current_year"), "track": data.get("track")}
+    result = {"entries": entries, "count": len(entries), "skipped": skipped}
+    if data.get("many_students"):
+        result["row_read"] = data["matched_name"]  # so the student can see which row was used
+    if data.get("year_shown"):
+        result["current_year"] = data["current_year"]
+    if data.get("track_shown"):
+        result["track"] = data["track"]
+    return result

@@ -13,6 +13,7 @@ the chat give the same answers:
 Grades: school subjects are 0-20, exams, the CIF and DGES last-placed grades are 0-200.
 """
 import json
+import re
 import os
 from datetime import datetime
 
@@ -246,6 +247,25 @@ def _grades_as_dict(grades):
     return out
 
 
+def _name_words(name):
+    """Lower-case words of a name without accents, so "José" and "JOSE" are the same."""
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode()
+    return [w for w in re.split(r"[^a-z]+", plain.lower()) if w]
+
+
+def names_match(wanted, found):
+    """True when the name on a list is the student's: the first and the last word the student gave are both in it.
+
+    "Afonso Alexandre" matches "AFONSO JOSÉ RODRIGUES ALEXANDRE" and not "ANDRÉ MARIANO RODRIGUES ALEXANDRE".
+    """
+    wanted, found = _name_words(wanted), _name_words(found)
+    if len(wanted) < 2 or not found:
+        return False
+    return wanted[0] in found and wanted[-1] in found
+
+
 def parse_extraction(text):
     """Turn Gemini's JSON answer into the saved-grades structure."""
     text = (text or "").strip()
@@ -264,6 +284,10 @@ def parse_extraction(text):
             "track": data.get("track", "Ciências e Tecnologias"),
             "grades": data.get("grades", {}),
             "input_method": "upload",
+            "many_students": bool(data.get("many_students")),
+            "matched_name": data.get("matched_name") or "",
+            "year_shown": bool(data.get("current_year")),
+            "track_shown": bool(data.get("track")),
         }
     return {
         "student_type": "international",
@@ -277,10 +301,13 @@ def parse_extraction(text):
 
 
 def extract_grades_from_file(file_bytes, mime_type, student_type="portuguese",
-                             user_id=None, session_id=None, model=None):
-    """Read grades from a transcript image or PDF with Gemini (multimodal)."""
+                             user_id=None, session_id=None, model=None, student_name=""):
+    """Read grades from a transcript image or PDF with Gemini (multimodal).
+
+    student_name picks the student's row when the file is a list of many students.
+    """
     portuguese = student_type == "portuguese"
-    prompt = prompts.PORTUGUESE_GRADES_PROMPT if portuguese else prompts.INTERNATIONAL_GRADES_PROMPT
+    prompt = prompts.portuguese_grades_prompt(student_name) if portuguese else prompts.INTERNATIONAL_GRADES_PROMPT
     schema = schemas.PORTUGUESE_GRADES if portuguese else schemas.INTERNATIONAL_GRADES
     model = model or _default_model()
     try:
