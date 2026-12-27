@@ -26,3 +26,22 @@ def test_prompt_pins_language_and_year_labels():
     from services.chat_engine import SYSTEM_PROMPT
     assert "Never switch language" in SYSTEM_PROMPT
     assert "this year's" in SYSTEM_PROMPT
+
+
+def test_several_attached_files_are_kept_and_the_model_is_told_how_many():
+    seen = {}
+
+    class Fake:
+        model = "fake"
+
+        def generate(self, messages, system, decls):
+            seen["last"] = messages[-1]["parts"]
+            return {"text": "ok", "calls": [], "raw": None}
+
+    session = {}
+    files = [{"bytes": b"1", "mime": "image/png"}, {"bytes": b"2", "mime": "image/jpeg"}]
+    engine.run_turn(Fake(), [], "here", "guest-1", session, images=files)
+    assert [f["bytes"] for f in session["uploads"]] == [b"1", b"2"] and session["upload"]["bytes"] == b"1"
+    assert "2 files" in seen["last"][1]["text"] and "file_number" in seen["last"][1]["text"]
+    engine.run_turn(Fake(), [], "here", "guest-1", session, image=files[0])
+    assert len(session["uploads"]) == 1 and "attached a file" in seen["last"][1]["text"]

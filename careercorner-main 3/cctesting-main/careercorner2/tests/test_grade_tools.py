@@ -283,3 +283,38 @@ def test_a_list_without_names_is_read_by_line_number():
     assert out["row_read"] == "line 12" and out["entries"]
     assert seen["row_number"] == 12 and "row number 12" in model.prompt and '"12th"' in model.prompt
     assert "EVERY row" in model.prompt and "CF column" in model.prompt
+
+
+def _read_files(answers, file_number):
+    from services import grade_functions as gf
+    seen, asked = [], []
+
+    class Model:
+        def generate_content_multimodal(self, **kw):
+            asked.append(kw)
+            return answers[len(asked) - 1]
+
+    original = gt.extract_grades_from_file
+
+    def fake(file_bytes, mime, student_type="portuguese", **kw):
+        seen.append(file_bytes)
+        return original(file_bytes, mime, student_type, model=Model(), **kw)
+
+    gf.grade_tools.extract_grades_from_file = fake
+    session = {"uploads": [{"bytes": b"1", "mime": "image/jpeg"}, {"bytes": b"2", "mime": "image/png"}]}
+    try:
+        return gf.read_uploaded_grades("ana@example.com", session, file_number=file_number), seen
+    finally:
+        gf.grade_tools.extract_grades_from_file = original
+
+
+def test_several_files_can_be_read_one_by_one():
+    answer = json.dumps({"student_type": "portuguese", "current_year": "", "track": "",
+                         "grades": {"10th": [{"subject": "Português", "grade": 15}], "11th": [], "12th": [], "exams": []}})
+    out, seen = _read_files([answer], 2)
+    assert out["file_number"] == 2 and seen[0] == b"2"  # the second file was the one sent to the model
+
+
+def test_a_file_number_that_does_not_exist_is_refused():
+    out, seen = _read_files([], 3)
+    assert "2 attached file" in out["error"] and not seen
