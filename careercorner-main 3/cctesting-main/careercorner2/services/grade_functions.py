@@ -194,18 +194,29 @@ def grades_to_entries(grades):
     "check it, then use calculate_admission_grade or save_grades with the corrected entries. If the file is a "
     "list of many students, pass the student's full name as student_name, exactly as the student wrote it: only "
     "that student's row is read. If the list has no names, pass row_number (the student's line, counted from the "
-    "first line of grades) and school_year. If the student gave neither, ask for the name or the line number.",
+    "first line of grades) and school_year. If the student gave neither, ask for the name or the line number. "
+    "If the student attached several files, call this once for each, with file_number 1, 2, 3...",
     {"properties": {
         "student_name": {"type": "string",
                          "description": "The student's name as they gave it. Needed when the file lists many students"},
         "row_number": {"type": "integer",
                        "description": "The student's line on a list without names, counted from the first line of grades"},
         "school_year": {"type": "string", "enum": ["10th", "11th", "12th"],
-                        "description": "The school year the grades on the list belong to"}}},
+                        "description": "The school year the grades on the list belong to"},
+        "file_number": {"type": "integer",
+                        "description": "Which attached file to read, from 1. Only needed with several files"}}},
     uses_session=True,
 )
-def read_uploaded_grades(user_id, session, student_name="", row_number=0, school_year=""):
-    upload = (session or {}).get("upload")
+def read_uploaded_grades(user_id, session, student_name="", row_number=0, school_year="", file_number=1):
+    session = session or {}
+    uploads = session.get("uploads") or ([session["upload"]] if session.get("upload") else [])
+    try:
+        number = int(file_number or 1)
+    except (TypeError, ValueError):
+        number = 1
+    if uploads and not 1 <= number <= len(uploads):
+        return {"error": f"There are {len(uploads)} attached file(s). Use file_number from 1 to {len(uploads)}."}
+    upload = uploads[number - 1] if uploads else None
     if not upload:
         return {"error": "No file has been uploaded. Ask the student to attach a screenshot or PDF of their grades."}
     name = (student_name or "").strip()
@@ -229,6 +240,8 @@ def read_uploaded_grades(user_id, session, student_name="", row_number=0, school
     if not entries:
         return {"error": "No grades could be read from this file. Ask for a clearer picture or the grades typed in."}
     result = {"entries": entries, "count": len(entries), "skipped": skipped}
+    if len(uploads) > 1:
+        result["file_number"] = number
     if data.get("many_students"):
         result["row_read"] = f"line {row}" if row > 0 else data["matched_name"]  # so the student can see which row was used
     if data.get("year_shown"):

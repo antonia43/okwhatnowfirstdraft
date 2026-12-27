@@ -135,21 +135,28 @@ def _saved_profile(user_id, session):
     return text[:1500]
 
 
-def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS):
+def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS, images=None):
     """One student message in, one answer out.
 
     history : earlier turns as [{"role": "user" | "assistant", "content": str}]
     image   : optional {"bytes": ..., "mime": ...}. It is also stored in session["upload"] so the
               grades functions can read it.
+    images  : optional list of such files, when the student attached several. They are stored in
+              session["uploads"] (the first one also in session["upload"]).
     Returns {"text": str, "events": [{"name", "args", "ok", "result"|"error"}]}.
     """
-    if image:
-        session["upload"] = {"bytes": image["bytes"], "mime": image["mime"]}
+    files = list(images or ([image] if image else []))
+    if files:
+        session["uploads"] = [{"bytes": f["bytes"], "mime": f["mime"]} for f in files]
+        session["upload"] = session["uploads"][0]
     messages = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
                 for m in history if m.get("content")]
     first = [{"text": user_text or "(sent a file)"}]
-    if image:
+    if len(files) == 1:
         first.append({"text": "[The student attached a file. Use read_uploaded_grades if it is a grades transcript.]"})
+    elif files:
+        first.append({"text": f"[The student attached {len(files)} files. Use read_uploaded_grades with file_number "
+                              f"1 to {len(files)} to read each one that is a grades transcript.]"})
     messages.append({"role": "user", "parts": first})
 
     system = SYSTEM_PROMPT
@@ -189,16 +196,17 @@ def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rou
             "status": "round_limit"}
 
 
-def run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS):
+def run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS, images=None):
     """One student message in, one answer out (see _run_turn), with one trace per message when tracing is on."""
     with tracing.span("chat_turn", input=user_text,
-                      metadata={"prompt_version": tracing.prompt_version(SYSTEM_PROMPT), "has_file": bool(image)}) as turn:
+                      metadata={"prompt_version": tracing.prompt_version(SYSTEM_PROMPT), "has_file": bool(image or images)}) as turn:
         guest = chat_functions.is_guest(user_id)
         with tracing.attributes(user_id=None if guest else tracing.pseudonym(user_id),
                                 session_id=(session or {}).get("trace_session"),
                                 tags=["guest" if guest else "student"]):
             try:
-                out = _run_turn(adapter, history, user_text, user_id, session, image=image, max_rounds=max_rounds)
+                out = _run_turn(adapter, history, user_text, user_id, session, image=image, max_rounds=max_rounds,
+                                images=images)
             except Exception as exc:  # the student sees an error message; the trace says how the request ended
                 turn.update(level="ERROR", status_message=f"{type(exc).__name__}: {exc}"[:300],
                             metadata={"status": "error"})
