@@ -69,7 +69,7 @@ Failures: guest, error `Guests can't save anything`; exception `RuntimeError: Co
 No parameters. Returns `{has_grades: false}`, or `{has_grades: true, grades_data, ...average summary}`.
 
 ### `read_uploaded_grades` (session)
-Reads grades from the screenshot or PDF the student attached in this chat: a Portuguese school transcript, or a national exam results list (a "pauta"). It only reads: nothing is calculated or saved. The agent shows the result to the student for checking, and then calls `calculate_admission_grade` or `save_grades`. Uses the Gemini model in `services/grade_tools.py`.
+Reads grades from a screenshot or PDF the student attached in this chat (with the "+" in the chat box; several files can be attached to one message): a Portuguese school transcript, or a national exam results list (a "pauta"). It only reads: nothing is calculated or saved. The agent shows the result to the student for checking, and then calls `calculate_admission_grade` or `save_grades`. Uses the Gemini model in `services/grade_tools.py`.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -79,11 +79,12 @@ A list of many students: the model is told to read only the row whose name conta
 
 | `row_number` | integer | For a list without names: the student's line, counted from the first line of grades (every line counts, also "MT", "TR", "AM") |
 | `school_year` | string | `10th`, `11th` or `12th`: the year the grades on the list belong to |
+| `file_number` | integer | Which attached file to read, from 1. Only needed when several files were attached: the agent calls the function once for each (`file_number` is returned then) |
 
 On a list without names the CF column (final grade) is read, and `row_read` is "line N". The student must check the grades shown, because counting lines on a photo can go wrong.
 
 Returns: `{entries, count, skipped, row_read?, current_year?, track?}`. `current_year` and `track` are returned only when the document shows them; they are never guessed.
-Failures (error results): no file uploaded; a non-Portuguese transcript; the file lists many students and no name was given; the name is not on the list, or more than one row could match; no grades could be read.
+Failures (error results): no file uploaded; a `file_number` that does not exist; a non-Portuguese transcript; the file lists many students and no name was given; the name is not on the list, or more than one row could match; no grades could be read.
 
 ### `check_chances_for_degree`
 For a degree name, shows the range of last-placed grades in Portugal and where the student's grade sits. Works without a grade (range only).
