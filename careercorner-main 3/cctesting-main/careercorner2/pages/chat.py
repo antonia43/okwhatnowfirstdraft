@@ -191,7 +191,7 @@ def _render_map(key, result, user_id):
         fmap = folium.Map(location=[39.5, -8.0], zoom_start=6)
         for p in points:
             popup = (f"<div style='min-width:200px'><b>{p['institution_name']}</b><br>{p['program_name']}<br>"
-                     f"{p.get('region', '')}<br>Last placed: {h.grade_text(p)}</div>")
+                     f"Last placed: {h.grade_text(p)}</div>")
             folium.CircleMarker(
                 [p["lat"], p["lon"]], radius=9, color="#ffffff", weight=2, fill=True,
                 fill_color=p["hex"], fill_opacity=0.95, tooltip=h.pin_label(p),
