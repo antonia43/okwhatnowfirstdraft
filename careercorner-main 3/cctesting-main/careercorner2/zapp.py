@@ -155,7 +155,6 @@ def login_modal():
 
     if st.session_state.get("deleted_notice"):
         st.success(st.session_state.pop("deleted_notice"))
-    st.write("Please log in or register to continue")
 
     tab1, tab2 = st.tabs(["Login", "Register"])
     with tab1:
@@ -166,8 +165,7 @@ def login_modal():
     with tab2:
         register_ui()
 
-    st.caption(AI_NOTICE)
-    st.caption(LOGGING_NOTICE)
+    st.caption(AI_NOTICE + " " + LOGGING_NOTICE)  # one short block, so the window stays small
     st.markdown("---")
     if st.button("Continue as guest", key="guest_btn", width="stretch"):
         import uuid

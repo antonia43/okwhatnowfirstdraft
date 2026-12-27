@@ -453,7 +453,7 @@ section[role="dialog"] > h2 {{ display: none !important; }}
 
 /* The whole login window a little smaller, so it fits on a laptop screen without scrolling */
 [data-testid="stDialog"] > div {{
-zoom: 0.78;
+zoom: 0.85;
 }}
 
 section[role="dialog"] > div {{
@@ -514,10 +514,10 @@ opacity: 1 !important;
 
 /* The AI and logging notices: smaller, lighter and italic, so they read as a notice */
 section[role="dialog"] [data-testid="stCaptionContainer"] p {{
-font-size: 0.8rem !important;
+font-size: 0.7rem !important;
 font-weight: 400 !important;
 font-style: italic !important;
-line-height: 1.4 !important;
+line-height: 1.3 !important;
 color: #5C5C80 !important;
 -webkit-text-fill-color: #5C5C80 !important;
 letter-spacing: 0 !important;
