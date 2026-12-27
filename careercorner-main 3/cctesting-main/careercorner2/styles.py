@@ -369,6 +369,25 @@ def apply_custom_css(
         border-radius: 14px;
     }}
 
+    /* Expander titles and the "Thinking..." spinner: white, they were dark on the dark background */
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary p,
+    [data-testid="stExpander"] summary span,
+    [data-testid="stSpinner"],
+    [data-testid="stSpinner"] p,
+    [data-testid="stSpinner"] span {{
+        color: {TEXT} !important;
+        -webkit-text-fill-color: {TEXT} !important;
+    }}
+    [data-testid="stExpander"] summary svg,
+    [data-testid="stSpinner"] svg {{
+        fill: {TEXT} !important;
+        color: {TEXT} !important;
+    }}
+    [data-testid="stSpinner"] span span {{
+        border-color: {TEXT} rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.25) !important;
+    }}
+
     .stTabs [data-baseweb="tab"] {{
         color: {TEXT_MUTED};
     }}
