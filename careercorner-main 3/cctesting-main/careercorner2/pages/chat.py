@@ -34,7 +34,6 @@ def start_new_chat():
     """Forget the current conversation and begin a fresh one."""
     for key in ("chat_messages", "chat_session", "conversation_id", "chat_tag", "chat_first", "saved_pins"):
         st.session_state.pop(key, None)
-    st.session_state.upload_round = st.session_state.get("upload_round", 0) + 1
 
 
 def _init():
@@ -290,13 +289,14 @@ def render_chat():
         st.error("The AI is not set up yet: the Gemini API key is missing from the app's secrets.")
         return
 
-    with st.expander("Attach a screenshot or PDF of your grades"):
-        upload = st.file_uploader("Grades file", type=ACCEPTED_FILES, key=f"upload_{ss.upload_round}",
-                                  label_visibility="collapsed")
-        st.caption("It is only used to read your grades. I'll show you what I read so you can check it.")
-
     st.caption(AI_NOTICE + " " + LOGGING_NOTICE + " See the Privacy page.")
-    prompt = st.chat_input("Ask me anything about studying in Portugal")
+    # The paperclip in the chat box attaches files (one or several) to the message that is sent with them.
+    entry = st.chat_input("Ask me anything about studying in Portugal, or attach your grades with the paperclip",
+                          accept_file="multiple", file_type=ACCEPTED_FILES)
+    prompt = (entry.text or "").strip() if entry else ""
+    attached = list(entry.files) if entry else []
+    if attached and not prompt:
+        prompt = "Here are my grades."
     send = prompt
     if not prompt:
         follow = ss.pop("pending_prompt", None)
@@ -304,27 +304,26 @@ def render_chat():
             return
         prompt, send = follow["show"], follow["send"]
 
-    image, file_name = None, None
-    if upload is not None:
+    images, file_names = [], []
+    for upload in attached:
         suffix = upload.name.rsplit(".", 1)[-1].lower()
-        image = {"bytes": upload.getvalue(), "mime": upload.type or MIME_BY_SUFFIX.get(suffix, "image/png")}
-        file_name = upload.name
+        images.append({"bytes": upload.getvalue(), "mime": upload.type or MIME_BY_SUFFIX.get(suffix, "image/png")})
+        file_names.append(upload.name)
 
     history = [{"role": m["role"], "content": m["content"]} for m in ss.chat_messages if not m.get("opening")]
     with st.chat_message("user"):
-        if file_name:
-            st.caption(f"Attached: {file_name}")
+        if file_names:
+            st.caption("Attached: " + ", ".join(file_names))
         st.markdown(prompt)
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
             try:
-                out = chat_engine.run_turn(_adapter(), history, send, user_id, ss.chat_session, image=image)
+                out = chat_engine.run_turn(_adapter(), history, send, user_id, ss.chat_session, images=images)
             except Exception as exc:
                 traceback.print_exc()
                 out = {"text": "I couldn't reach the AI just now. Please try again in a moment.", "events": []}
 
-    ss.chat_messages.append({"role": "user", "content": prompt, "file": file_name})
+    ss.chat_messages.append({"role": "user", "content": prompt, "file": ", ".join(file_names)})
     ss.chat_messages.append({"role": "assistant", "content": out["text"], "events": out["events"]})
     _persist(user_id, prompt, out["text"], out["events"])
-    ss.upload_round += 1  # clears the file box
     st.rerun()
