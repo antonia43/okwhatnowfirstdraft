@@ -434,6 +434,14 @@ def apply_custom_css(
         font-size: 1rem;
     }}
 
+    /* The show/hide password button: an eye instead of the ">" above */
+    button[aria-label="Show password"] span[data-testid="stIconMaterial"]::before {{
+        content: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235B21B6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/></svg>");
+    }}
+    button[aria-label="Hide password"] span[data-testid="stIconMaterial"]::before {{
+        content: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235B21B6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/><circle cx='12' cy='12' r='3'/><line x1='3' y1='3' x2='21' y2='21'/></svg>");
+    }}
+
     /* Login popup: compact light card, dark thick pixel font */
 [data-testid="stDialog"] > div {{
 background: #FFFFFF !important;
