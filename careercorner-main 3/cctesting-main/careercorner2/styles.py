@@ -424,6 +424,11 @@ box-shadow: 0 0 40px rgba(123, 47, 247, 0.35) !important;
 
 section[role="dialog"] > h2 {{ display: none !important; }}
 
+/* The whole login window a little smaller, so it fits on a laptop screen without scrolling */
+[data-testid="stDialog"] > div {{
+zoom: 0.78;
+}}
+
 section[role="dialog"] > div {{
 padding: 1.25rem 1.75rem 1.5rem !important;
 }}

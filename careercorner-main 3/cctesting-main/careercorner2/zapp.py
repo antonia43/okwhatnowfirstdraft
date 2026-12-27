@@ -149,13 +149,13 @@ if "welcome_animated" not in st.session_state:
 
 @st.dialog("Welcome")
 def login_modal():
-    _logo_l, _logo_c, _logo_r = st.columns([1, 3, 1])
+    _logo_l, _logo_c, _logo_r = st.columns([2, 3, 2])  # a smaller logo keeps the window short
     with _logo_c:
         st.image(str(BASE_DIR / "data" / "okaynowwhatlogo2.png"), width="stretch")
 
     if st.session_state.get("deleted_notice"):
         st.success(st.session_state.pop("deleted_notice"))
-    st.caption("Please log in or register to continue")
+    st.write("Please log in or register to continue")
 
     tab1, tab2 = st.tabs(["Login", "Register"])
     with tab1:
