@@ -162,7 +162,8 @@ def test_extraction_portuguese_and_fence():
     m = FakeModel(answer)
     out = gt.extract_grades_from_file(b"img", "image/png", "portuguese", model=m)
     assert out == {"student_type": "portuguese", "current_year": "11th Grade", "track": "Artes Visuais",
-                   "grades": {"10th": {"Português": 15}}, "input_method": "upload"}
+                   "grades": {"10th": {"Português": 15}}, "input_method": "upload",
+                   "many_students": False, "matched_name": "", "year_shown": True, "track_shown": True}
     assert m.calls[0]["temperature"] == 0.1 and m.calls[0]["mime_type"] == "image/png"
     assert "Portuguese student" in m.calls[0]["prompt"]
     assert m.calls[0]["response_schema"]["properties"]["student_type"]["enum"] == ["portuguese"]
@@ -190,3 +191,70 @@ def test_overview_prompt_and_call():
     data = {"country": "UK", "grade_scale": "A-F", "subjects": [{"name": "Maths", "grade": "A", "year": "12th"}]}
     assert gt.generate_international_overview(data, model=m) == "overview"
     assert "- Maths: A (12th)" in m.calls[0]["prompt"] and m.calls[0]["temperature"] == 0.7
+
+
+# ---- a photo of a class results list (pauta): only the student's own row ------------------
+
+PAUTA_NAME = "AFONSO JOSÉ RODRIGUES ALEXANDRE"
+
+
+def _pauta_answer(matched, points):
+    import json
+
+    exams = [{"subject": "Matemática A (635)", "grade": points}] if points else []
+    return json.dumps({"student_type": "portuguese", "current_year": "", "track": "",
+                       "grades": {"10th": [], "11th": [], "12th": [], "exams": exams},
+                       "many_students": True, "matched_name": matched})
+
+
+def test_names_match_needs_first_and_last_name_and_ignores_accents():
+    assert gt.names_match("afonso alexandre", PAUTA_NAME)
+    assert gt.names_match("Afonso José Rodrigues Alexandre", "afonso jose rodrigues alexandre")
+    assert not gt.names_match("afonso alexandre", "ANDRE MARIANO RODRIGUES ALEXANDRE")
+    assert not gt.names_match("afonso", PAUTA_NAME)  # one word is not enough to pick a row
+    assert not gt.names_match("afonso alexandre", "")
+
+
+def test_the_prompt_names_the_student_and_forbids_the_first_row():
+    with_name = gt.prompts.portuguese_grades_prompt("afonso alexandre")
+    assert "afonso alexandre" in with_name and "ONLY the row of this student" in with_name
+    assert "first row" in with_name and "Do not guess" in with_name
+    assert "not told the student's name" in gt.prompts.portuguese_grades_prompt("")
+
+
+def _read(session_answer, name):
+    from services import grade_functions as gf
+
+    class Model:
+        def generate_content_multimodal(self, **kw):
+            self.prompt = kw["prompt"]
+            return session_answer
+
+    model = Model()
+    original = gt.extract_grades_from_file
+
+    def fake(file_bytes, mime, student_type="portuguese", **kw):
+        return original(file_bytes, mime, student_type, model=model, **kw)
+
+    gf.grade_tools.extract_grades_from_file = fake
+    try:
+        return gf.read_uploaded_grades("ana@example.com", {"upload": {"bytes": b"x", "mime": "image/jpeg"}}, name), model
+    finally:
+        gf.grade_tools.extract_grades_from_file = original
+
+
+def test_a_list_of_many_students_needs_the_students_name():
+    out, _ = _read(_pauta_answer("", 0), "")
+    assert "full name" in out["error"] and "entries" not in out
+
+
+def test_the_right_row_is_read_and_shown_to_the_student():
+    out, model = _read(_pauta_answer(PAUTA_NAME, 145), "afonso alexandre")
+    assert out["entries"] and out["row_read"] == PAUTA_NAME
+    assert "afonso alexandre" in model.prompt
+    assert "current_year" not in out and "track" not in out  # the list does not show them, so nothing is guessed
+
+
+def test_another_students_row_is_refused():
+    out, _ = _read(_pauta_answer("ADRIAN ROTAR", 137), "afonso alexandre")
+    assert "Could not find afonso alexandre" in out["error"] and "entries" not in out
