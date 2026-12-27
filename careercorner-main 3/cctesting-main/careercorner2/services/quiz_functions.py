@@ -1,6 +1,6 @@
 """The two quizzes the chat can run. Both are optional and independent.
 
-- sector_quiz: 10 playful, indirect questions that point to broad career sectors
+- sector_quiz: 10 abstract, indirect questions that point to broad career sectors
   (for students who don't know their sector yet). Prompts are the Career Corner originals.
 - degree_quiz: for a student who names a field. Starts from the real DGES degree names,
   and each answer rules some of them out until 3 are left (3 to 15 questions).
@@ -62,16 +62,16 @@ SECTOR_MIN_TO_FINISH = 3
 SECTORS = ("Technology, Healthcare, Business, Engineering, Creative Arts, Education, Science, Law, "
            "Social Services, Media & Communications, Hospitality, Sports & Fitness, Environment, Public Service")
 FALLBACK_QUESTIONS = [
-    "You find a mysterious door in your house. Do you open it?",
-    "Would you rather explore space or the deep ocean?",
-    "What's the best gift you've ever received?",
-    "You have a free Saturday. What are you most excited to do?",
-    "Mountains or beach for a week-long vacation?",
-    "You won a million dollars. First thing you buy?",
-    "What superpower would make your daily life easier?",
-    "Dinner party with 3 famous people. Who do you invite?",
-    "Your phone dies for a whole day. How do you feel?",
-    "What childhood hobby do you wish you kept doing?",
+    "You are building a city that exists only in your mind. What stands in its centre?",
+    "A drawer holds one object that explains you to a stranger. What is in it?",
+    "What does a perfect afternoon sound like, and what colour is it?",
+    "A door appears in the middle of a field. Describe what you hope is behind it.",
+    "You may add one new law to the world. What does it protect?",
+    "If your curiosity were a weather system, what would it be doing today?",
+    "Someone writes a story with you as a minor character. What is that character quietly doing?",
+    "A map shows a place nobody has named yet. What do you call it, and why?",
+    "What would a museum of your attention contain, room by room?",
+    "A river runs through your imagination. Where does it start and where does it go?",
 ]
 _SECTOR_HEADING = re.compile(r"###\s*\d+\.\s*([A-Za-z\s&]+)\s*\((\d+)%\)")
 
@@ -141,7 +141,7 @@ def _sector_question_result(state):
 
 @chat_function(
     "sector_quiz",
-    "Run the Career Discovery quiz: playful questions that never mention careers or school, ending with the "
+    "Run the Career Discovery quiz: abstract, imaginative questions that never mention careers or school, ending with the "
     "student's best-fit career sectors (with percentages) and hidden strengths. Call with no arguments to "
     "start, then once per answer. Ask the student each question exactly as returned.",
     {"properties": {
