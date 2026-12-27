@@ -301,13 +301,14 @@ def parse_extraction(text):
 
 
 def extract_grades_from_file(file_bytes, mime_type, student_type="portuguese",
-                             user_id=None, session_id=None, model=None, student_name=""):
+                             user_id=None, session_id=None, model=None, student_name="", row_number=0,
+                             school_year=""):
     """Read grades from a transcript image or PDF with Gemini (multimodal).
 
-    student_name picks the student's row when the file is a list of many students.
+    student_name or row_number picks the student's row when the file is a list of many students.
     """
     portuguese = student_type == "portuguese"
-    prompt = prompts.portuguese_grades_prompt(student_name) if portuguese else prompts.INTERNATIONAL_GRADES_PROMPT
+    prompt = prompts.portuguese_grades_prompt(student_name, row_number, school_year) if portuguese else prompts.INTERNATIONAL_GRADES_PROMPT
     schema = schemas.PORTUGUESE_GRADES if portuguese else schemas.INTERNATIONAL_GRADES
     model = model or _default_model()
     try:
