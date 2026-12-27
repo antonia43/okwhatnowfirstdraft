@@ -453,7 +453,7 @@ section[role="dialog"] > h2 {{ display: none !important; }}
 
 /* The whole login window a little smaller, so it fits on a laptop screen without scrolling */
 [data-testid="stDialog"] > div {{
-zoom: 0.85;
+zoom: 0.9;
 }}
 
 section[role="dialog"] > div {{
