@@ -8,7 +8,7 @@ import hashlib
 import os
 
 # Langfuse Cloud, EU region (where the course asks us to keep traces). LANGFUSE_HOST overrides it.
-DEFAULT_HOST = "https://cloud.eu.langfuse.com"
+DEFAULT_HOST = "https://cloud.langfuse.com"
 
 _client = None
 _tried = False
