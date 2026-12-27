@@ -77,6 +77,11 @@ Reads grades from the screenshot or PDF the student attached in this chat: a Por
 
 A list of many students: the model is told to read only the row whose name contains the first and the last name given, and to return the name on that row (`matched_name`). The code checks it (`names_match` in `services/grade_tools.py`) and refuses another student's row. The row used is returned as `row_read`, so the student can see it. In an exam list the "Pontos" column (0-200) is used.
 
+| `row_number` | integer | For a list without names: the student's line, counted from the first line of grades (every line counts, also "MT", "TR", "AM") |
+| `school_year` | string | `10th`, `11th` or `12th`: the year the grades on the list belong to |
+
+On a list without names the CF column (final grade) is read, and `row_read` is "line N". The student must check the grades shown, because counting lines on a photo can go wrong.
+
 Returns: `{entries, count, skipped, row_read?, current_year?, track?}`. `current_year` and `track` are returned only when the document shows them; they are never guessed.
 Failures (error results): no file uploaded; a non-Portuguese transcript; the file lists many students and no name was given; the name is not on the list, or more than one row could match; no grades could be read.
 
