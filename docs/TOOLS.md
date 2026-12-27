@@ -69,10 +69,16 @@ Failures: guest, error `Guests can't save anything`; exception `RuntimeError: Co
 No parameters. Returns `{has_grades: false}`, or `{has_grades: true, grades_data, ...average summary}`.
 
 ### `read_uploaded_grades` (session)
-Reads grades from the screenshot or PDF the student attached in this chat (a Portuguese school transcript). It only reads: nothing is calculated or saved. The agent shows the result to the student for checking, and then calls `calculate_admission_grade` or `save_grades`. Uses the Gemini model in `services/grade_tools.py`. No parameters.
+Reads grades from the screenshot or PDF the student attached in this chat: a Portuguese school transcript, or a national exam results list (a "pauta"). It only reads: nothing is calculated or saved. The agent shows the result to the student for checking, and then calls `calculate_admission_grade` or `save_grades`. Uses the Gemini model in `services/grade_tools.py`.
 
-Returns: `{entries, count, skipped, ...}`.
-Failures (error results): no file uploaded; a non-Portuguese transcript; no grades could be read from the file.
+| Parameter | Type | Notes |
+|---|---|---|
+| `student_name` | string | The student's name as they gave it. Needed when the file lists many students (a class list). Only the row of that student is read |
+
+A list of many students: the model is told to read only the row whose name contains the first and the last name given, and to return the name on that row (`matched_name`). The code checks it (`names_match` in `services/grade_tools.py`) and refuses another student's row. The row used is returned as `row_read`, so the student can see it. In an exam list the "Pontos" column (0-200) is used.
+
+Returns: `{entries, count, skipped, row_read?, current_year?, track?}`. `current_year` and `track` are returned only when the document shows them; they are never guessed.
+Failures (error results): no file uploaded; a non-Portuguese transcript; the file lists many students and no name was given; the name is not on the list, or more than one row could match; no grades could be read.
 
 ### `check_chances_for_degree`
 For a degree name, shows the range of last-placed grades in Portugal and where the student's grade sits. Works without a grade (range only).
