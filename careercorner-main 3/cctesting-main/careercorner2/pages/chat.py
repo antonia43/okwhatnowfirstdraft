@@ -16,6 +16,7 @@ from streamlit_folium import st_folium
 from services import chat_engine, chat_functions
 from services import chat_helpers as h
 from services.langfuse_helper import get_user_id
+from styles import apply_chat_background
 from utils import database
 from utils.privacy import AI_NOTICE, LOGGING_NOTICE
 from utils.gemini_key import get_gemini_api_key
@@ -270,6 +271,7 @@ def _real_adapter(api_key, model):
 
 def render_chat():
     _init()
+    apply_chat_background()  # the picture behind the chat; the sidebar is not touched
     ss = st.session_state
     user_id = get_user_id()
     guest = chat_functions.is_guest(user_id)
