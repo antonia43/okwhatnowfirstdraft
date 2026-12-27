@@ -230,6 +230,15 @@ def apply_custom_css(
         border-radius: 12px !important;
     }}
 
+    /* Chat input: a border on the textarea makes it one pixel taller, and Streamlit then thinks the
+       text has wrapped and moves the send button under the text box. No border here, a glow instead. */
+    [data-testid="stChatInput"] textarea {{
+        border: none !important;
+        box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.5) !important;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }}
+
     /* password eye toggle and icons inside white inputs */
     div[data-baseweb="input"] button,
     div[data-baseweb="input"] svg {{
