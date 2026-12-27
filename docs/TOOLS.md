@@ -205,7 +205,7 @@ Failures: guest; exceptions `ValueError: No profile details were given` and `Run
 ## Quizzes
 
 ### `sector_quiz` (session)
-The Career Discovery quiz: 10 playful questions that do not mention school or careers, ending with the best-fit career sectors in percent and hidden strengths. Call with no arguments to start, then once per answer.
+The Career Discovery quiz: 10 abstract, imaginative questions (an image, a place, an object, a metaphor; never an either/or choice or a question about habits) that do not mention school or careers, ending with the best-fit career sectors in percent and hidden strengths. Call with no arguments to start, then once per answer.
 
 | Parameter | Type | Notes |
 |---|---|---|
