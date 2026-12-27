@@ -578,3 +578,39 @@ def create_progress_bar(percentage, label="Progress", color="purple"):
     </div>
     """
     return st.markdown(progress_html, unsafe_allow_html=True)
+
+
+CHAT_BACKGROUND = "data/wpp4.avif"
+
+
+def chat_background_css(image_path: str = CHAT_BACKGROUND) -> str:
+    """CSS that puts a picture behind the chat page only. The sidebar keeps its own look.
+
+    The picture goes on the main area (stMain), not on the whole app, and the soft question-mark
+    layer that sits over the whole app is hidden here so it does not cover the picture.
+    """
+    encoded = get_base64_image(BASE_DIR / image_path)
+    if not encoded:
+        return ""
+    return f"""
+    <style>
+    .stApp::before {{ display: none; }}
+    [data-testid="stMain"] {{
+        background-image: url("data:image/avif;base64,{encoded}") !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        background-attachment: fixed !important;
+    }}
+    [data-testid="stMain"] .block-container {{
+        background: rgba(8, 10, 40, 0.35);
+        backdrop-filter: none;
+    }}
+    </style>
+    """
+
+
+def apply_chat_background():
+    css = chat_background_css()
+    if css:
+        st.markdown(css, unsafe_allow_html=True)
