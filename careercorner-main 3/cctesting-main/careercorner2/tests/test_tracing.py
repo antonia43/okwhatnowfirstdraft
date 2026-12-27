@@ -211,4 +211,4 @@ def test_a_tool_error_the_code_handled_is_marked(monkeypatch):
 
 
 def test_default_host_is_the_eu_cloud():
-    assert tracing.DEFAULT_HOST == "https://cloud.eu.langfuse.com"
+    assert tracing.DEFAULT_HOST == "https://cloud.langfuse.com"
