@@ -58,7 +58,7 @@ Every dependency is pinned to an exact version in `pyproject.toml`/`uv.lock` and
 |---|---|---|
 | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | Yes | The Gemini model that writes the answers |
 | `DATABASE_URL` | No | Neon Postgres. Without it the app uses a local SQLite file in the system temp folder |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | No | Tracing on Langfuse Cloud EU (`https://cloud.eu.langfuse.com`, the default). The secret key must have permission to delete traces, or "Delete my data" cannot remove them |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | No | Tracing on Langfuse Cloud EU (`https://cloud.langfuse.com`, the default). The secret key must have permission to delete traces, or "Delete my data" cannot remove them |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `REDIRECT_URI` | No | "Sign in with Google". Email and password login works without them |
 
 Run the tests from the same folder:
