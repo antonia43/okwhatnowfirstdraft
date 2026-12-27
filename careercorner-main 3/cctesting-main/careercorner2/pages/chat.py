@@ -279,6 +279,7 @@ def render_chat():
     if pending is not None and not guest:
         open_conversation(pending, user_id)
 
+    st.caption(AI_NOTICE + " " + LOGGING_NOTICE + " See the Privacy page.")
     if guest:
         st.caption("You're chatting as a guest. Log in or register to save your results and chats.")
 
@@ -289,7 +290,6 @@ def render_chat():
         st.error("The AI is not set up yet: the Gemini API key is missing from the app's secrets.")
         return
 
-    st.caption(AI_NOTICE + " " + LOGGING_NOTICE + " See the Privacy page.")
     # The paperclip in the chat box attaches files (one or several) to the message that is sent with them.
     entry = st.chat_input("Ask me anything about studying in Portugal, or attach your grades with the paperclip",
                           accept_file="multiple", file_type=ACCEPTED_FILES)
