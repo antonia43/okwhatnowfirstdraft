@@ -21,7 +21,7 @@ This is the capstone project of the NOVA IMS Data Science programme. It started 
 | "Show me Informática in Lisbon" | Shows the programs on a map. The map stays closed behind a "Show on map" button unless the student asks to see it. |
 | "What is Geologia about?" | Summarises the degree page of ULisboa, NOVA FCT or UPorto, with the source link. For other universities it says it has no description and gives the school's website. |
 | Quizzes | A 10-question career discovery quiz (sector matches in percent) and a degree quiz that ends with the top 3 degrees in a field. Both are optional and only start when the student says yes. |
-| Grades file | A student can attach a screenshot or PDF of their grades. The app reads it, asks the student to check it, and only then calculates. |
+| Grades file | A student can attach one or more screenshots or PDFs of their grades with the "+" in the chat box, together with the message. The app reads it, asks the student to check it, and only then calculates. |
 | Saving | Logged-in students can save grades, quiz results, universities and a profile. Guests can chat but nothing is saved. |
 
 The app answers only from its data and tools. It declines requests outside studies and careers, and it will not predict next year's cut-off.
