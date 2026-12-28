@@ -173,7 +173,9 @@ def sector_quiz(user_id, session, answer=None, finish_now=False, restart=False):
         session["last_sector_result"] = result
         return result
     state["current"] = _next_sector_question(state["answers"], user_id)
-    return _sector_question_result(state)
+    result = _sector_question_result(state)
+    result["direct_reply"] = state["current"]  # mid-quiz: the engine shows the question as it is, with no relay call
+    return result
 
 
 @chat_function(
@@ -351,7 +353,9 @@ def degree_quiz(user_id, session, field=None, answer=None, restart=False):
     if len(state["remaining"]) <= DEGREE_RESULTS or asked >= DEGREE_MAX_QUESTIONS:
         return _degree_finish(state, session, user_id, excluded)
     state["current"] = _next_degree_question(state, user_id)
-    return _degree_question_result(state, excluded)
+    result = _degree_question_result(state, excluded)
+    result["direct_reply"] = state["current"]  # mid-quiz: the engine shows the question as it is, with no relay call
+    return result
 
 
 @chat_function(

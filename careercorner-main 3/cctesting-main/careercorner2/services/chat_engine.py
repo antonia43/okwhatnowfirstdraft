@@ -135,6 +135,15 @@ def _saved_profile(user_id, session):
     return text[:1500]
 
 
+def _direct_reply(round_events):
+    """The text to show as it is when this round was one function that returned a ready-made reply, else None."""
+    if len(round_events) != 1 or not round_events[0].get("ok"):
+        return None
+    result = round_events[0].get("result")
+    text = result.get("direct_reply") if isinstance(result, dict) else None
+    return text.strip() if isinstance(text, str) and text.strip() else None
+
+
 def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rounds=MAX_ROUNDS, images=None):
     """One student message in, one answer out.
 
@@ -191,6 +200,9 @@ def _run_turn(adapter, history, user_text, user_id, session, image=None, max_rou
                             status_message=None if outcome.get("ok") else str(outcome.get("error"))[:300])
             events.append({"name": call["name"], "args": call["args"], **outcome})
             responses.append({"function_response": {"name": call["name"], "response": outcome}})
+        direct = _direct_reply(events[-len(reply["calls"]):])
+        if direct:  # a quiz question that needs no rewording: skip the model call that would only repeat it
+            return {"text": direct, "events": events, "status": "answered"}
         messages.append({"role": "user", "parts": responses})
     return {"text": "I got a bit tangled up on that one. Could you try asking again, maybe in smaller steps?", "events": events,
             "status": "round_limit"}
