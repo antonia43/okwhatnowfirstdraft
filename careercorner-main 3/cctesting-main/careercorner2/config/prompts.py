@@ -130,6 +130,13 @@ SECTOR_QUESTION_SYSTEM = (
 )
 
 
+def _in_language(language):
+    """The language to write in; Portuguese means European Portuguese, as spoken in Portugal."""
+    if language == "Portuguese":
+        return "Portuguese (European Portuguese as spoken in Portugal, addressing the student as tu, never você)"
+    return language
+
+
 def sector_question_prompt(number, total, context, language="English"):
     return f"""You are designing an indirect, projective quiz. The student must NOT be able to tell what each question measures.
 
@@ -147,7 +154,7 @@ RULES - NO EXCEPTIONS:
 5. NO career, job, school, study or work references.
 6. Each question uses a DIFFERENT kind of prompt from the previous ones.
 7. Do not repeat or rephrase an earlier question.
-8. Write the question in {language}.
+8. Write the question in {_in_language(language)}.
 
 KINDS OF PROMPT (rotate through them):
 - An invented place: "You are building a city that exists only in your mind. What stands in its centre?"
@@ -226,7 +233,7 @@ Write the NEXT question. It must:
 - split the remaining degrees as evenly as it can, so the answer rules some of them out
 - not repeat or rephrase an earlier question
 - be under 20 words
-- be written in {language} (the degree names above stay as they are, but never put one in the question)
+- be written in {_in_language(language)} (the degree names above stay as they are, but never put one in the question)
 
 Return ONLY JSON like {{"question": "..."}}"""
 
