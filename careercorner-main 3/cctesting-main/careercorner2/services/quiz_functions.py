@@ -76,20 +76,26 @@ FALLBACK_QUESTIONS = [
 _SECTOR_HEADING = re.compile(r"###\s*\d+\.\s*([A-Za-z\s&]+)\s*\((\d+)%\)")
 
 
-def _next_sector_question(answers, user_id):
+def _language(value):
+    """'Portuguese' when the model says the student writes Portuguese (pt, PT, Português...), otherwise 'English'."""
+    return "Portuguese" if str(value or "").strip().lower().startswith(("pt", "port")) else "English"
+
+
+def _next_sector_question(answers, user_id, language="English"):
+    """The next question and whether the model wrote it in the student's language (a fixed fallback is English only)."""
     q_num = len(answers)
     context = ""
     if answers:
         context = "Previous answers:\n" + "\n".join(
             f"Q{a['number']}: {a['question']}\nA: {a['answer'][:100]}..." for a in answers[-3:])
     try:
-        question = _ask(prompts.sector_question_prompt(q_num + 1, SECTOR_QUESTIONS, context),
+        question = _ask(prompts.sector_question_prompt(q_num + 1, SECTOR_QUESTIONS, context, language),
                         prompts.SECTOR_QUESTION_SYSTEM, "adaptive_career_question", user_id).strip()
         if question:
-            return question
+            return question, True
     except Exception:
         pass
-    return FALLBACK_QUESTIONS[q_num % len(FALLBACK_QUESTIONS)]
+    return FALLBACK_QUESTIONS[q_num % len(FALLBACK_QUESTIONS)], language == "English"
 
 
 def _render_sector_report(data):
@@ -143,20 +149,23 @@ def _sector_question_result(state):
     "sector_quiz",
     "Run the Career Discovery quiz: abstract, imaginative questions that never mention careers or school, ending with the "
     "student's best-fit career sectors (with percentages) and hidden strengths. Call with no arguments to "
-    "start, then once per answer. Ask the student each question exactly as returned.",
+    "start, then once per answer. Always pass language (the language the student writes in). Ask the student each question exactly as returned.",
     {"properties": {
         "answer": {"type": "string", "description": "The student's answer to the current question"},
         "finish_now": {"type": "boolean", "description": f"End early and get results (needs at least {SECTOR_MIN_TO_FINISH} answers)"},
-        "restart": {"type": "boolean", "description": "Throw away progress and start again"}}},
+        "restart": {"type": "boolean", "description": "Throw away progress and start again"},
+        "language": {"type": "string", "description": "The language the student writes in: English or Portuguese. Always pass it"}}},
     uses_session=True,
 )
-def sector_quiz(user_id, session, answer=None, finish_now=False, restart=False):
+def sector_quiz(user_id, session, answer=None, finish_now=False, restart=False, language=None):
     state = session.get("sector_quiz")
     if restart or state is None or state.get("done"):
-        state = {"answers": [], "current": None, "done": False}
+        state = {"answers": [], "current": None, "done": False, "language": _language(language)}
         session["sector_quiz"] = state
-        state["current"] = _next_sector_question(state["answers"], user_id)
+        state["current"], _ = _next_sector_question(state["answers"], user_id, state["language"])
         return _sector_question_result(state)
+    if language:
+        state["language"] = _language(language)
 
     if answer is None or not str(answer).strip():
         return _sector_question_result(state)
@@ -172,9 +181,10 @@ def sector_quiz(user_id, session, answer=None, finish_now=False, restart=False):
                   "report_markdown": report}
         session["last_sector_result"] = result
         return result
-    state["current"] = _next_sector_question(state["answers"], user_id)
+    state["current"], in_language = _next_sector_question(state["answers"], user_id, state.get("language", "English"))
     result = _sector_question_result(state)
-    result["direct_reply"] = state["current"]  # mid-quiz: the engine shows the question as it is, with no relay call
+    if in_language:  # mid-quiz: the engine shows the question as it is, with no relay call
+        result["direct_reply"] = state["current"]
     return result
 
 
@@ -241,7 +251,8 @@ def _history(state):
 
 
 def _next_degree_question(state, user_id):
-    data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state)),
+    data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state),
+                                                           state.get("language", "English")),
                             prompts.JSON_SYSTEM, "degree_quiz_question", user_id, schema=schemas.DEGREE_QUESTION))
     question = str(data.get("question", "")).strip() if isinstance(data, dict) else ""
     if not question:
@@ -316,14 +327,15 @@ def _degree_finish(state, session, user_id, excluded=None):
     "degree_quiz",
     "Run the degree quiz for a field the student names (e.g. 'computer science'). It asks 3 to 15 questions, "
     "each answer rules out some degrees offered in Portugal, and it ends with the 3 best-fitting degrees. "
-    "Call with field to start, then once per answer with ONLY the answer (leave field out). Ask each question exactly as returned.",
+    "Call with field to start, then once per answer with ONLY the answer (leave field out). Always pass language (the language the student writes in). Ask each question exactly as returned.",
     {"properties": {
         "field": {"type": "string", "description": "The field or sector to explore; needed to start"},
         "answer": {"type": "string", "description": "The student's answer to the current question"},
-        "restart": {"type": "boolean", "description": "Throw away progress and start again"}}},
+        "restart": {"type": "boolean", "description": "Throw away progress and start again"},
+        "language": {"type": "string", "description": "The language the student writes in: English or Portuguese. Always pass it"}}},
     uses_session=True,
 )
-def degree_quiz(user_id, session, field=None, answer=None, restart=False):
+def degree_quiz(user_id, session, field=None, answer=None, restart=False, language=None):
     state = session.get("degree_quiz")
     answering = state is not None and not state.get("done") and answer is not None and str(answer).strip()
     wants_new = restart or state is None or state.get("done") or (
@@ -336,13 +348,16 @@ def degree_quiz(user_id, session, field=None, answer=None, restart=False):
         if len(candidates) < DEGREE_RESULTS:
             return {"done": False, "error": f"Only {len(candidates)} degree(s) matched '{field}'. "
                                             "Try a broader field, or search those degrees directly."}
-        state = {"field": field.strip(), "remaining": candidates, "history": [], "current": None, "done": False}
+        state = {"field": field.strip(), "remaining": candidates, "history": [], "current": None, "done": False,
+                 "language": _language(language)}
         session["degree_quiz"] = state
         if len(candidates) <= DEGREE_RESULTS:
             return _degree_finish(state, session, user_id)
         state["current"] = _next_degree_question(state, user_id)
         return _degree_question_result(state)
 
+    if language:
+        state["language"] = _language(language)
     if answer is None or not str(answer).strip():
         return _degree_question_result(state)
 
