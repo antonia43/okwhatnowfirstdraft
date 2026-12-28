@@ -38,12 +38,14 @@ class FakeModel:
 
     def __init__(self):
         self.calls = []
+        self.prompts = {}
         self.fail = set()
         self.eliminate = {}
 
     def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None, metadata=None, response_schema=None):
         kind = metadata["type"]
         self.calls.append(kind)
+        self.prompts[kind] = prompt
         if kind in self.fail:
             raise RuntimeError("model down")
         if kind == "adaptive_career_question":
@@ -273,3 +275,24 @@ def test_only_a_question_that_follows_an_answer_is_a_ready_made_reply(env):
         call(env, "sector_quiz", {"answer": f"a{i}"})
     done = call(env, "sector_quiz", {"answer": "last"})
     assert done["done"] and "direct_reply" not in done  # the model presents the results
+
+
+def test_questions_are_written_in_the_language_the_student_writes_in(env):
+    call(env, "sector_quiz", {"language": "Portuguese"})
+    assert "Write the question in Portuguese" in env.model.prompts["adaptive_career_question"]
+    call(env, "sector_quiz", {"restart": True})  # no language given: English
+    assert "Write the question in English" in env.model.prompts["adaptive_career_question"]
+    call(env, "degree_quiz", {"field": "computer science", "language": "pt"})
+    assert "written in Portuguese" in env.model.prompts["degree_quiz_question"]
+    call(env, "degree_quiz", {"answer": "back end", "language": "English"})  # the student switched language
+    assert "written in English" in env.model.prompts["degree_quiz_question"]
+
+
+def test_an_english_fallback_question_is_not_shown_as_it_is_to_a_portuguese_student(env):
+    env.model.fail.add("adaptive_career_question")
+    call(env, "sector_quiz", {"language": "Portuguese"})
+    out = call(env, "sector_quiz", {"answer": "uma ilha", "language": "Portuguese"})
+    assert out["question"] in qf.FALLBACK_QUESTIONS and "direct_reply" not in out  # the model translates it
+    call(env, "sector_quiz", {"restart": True, "language": "English"})
+    out = call(env, "sector_quiz", {"answer": "an island", "language": "English"})
+    assert out["direct_reply"] == out["question"]
