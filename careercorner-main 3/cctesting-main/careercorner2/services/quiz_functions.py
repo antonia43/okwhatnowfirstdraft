@@ -223,6 +223,8 @@ def save_sector_result(user_id, session):
 DEGREE_MIN_QUESTIONS = 3
 DEGREE_MAX_QUESTIONS = 15
 DEGREE_RESULTS = 3
+DEGREE_MIN_TO_FINISH = 3  # "finish now" works once this many questions are answered
+WHERE_TAUGHT_MAX = 8  # universities listed per degree in the result
 _TRAILING_PARENS = re.compile(r"\s*\([^)]*\)\s*$")
 
 
@@ -250,13 +252,41 @@ def _history(state):
     return "\n".join(f"Q{i}: {h['question']}\nA: {h['answer']}" for i, h in enumerate(state["history"], 1)) or "(none yet)"
 
 
+_WORD = re.compile(r"[^\W\d_]{4,}")
+_FILLER = {"prefer", "would", "rather", "enjoy", "like", "more", "what", "which", "with", "work", "working", "your",
+           "than", "that", "this", "about", "into", "from", "other", "does", "have", "being"}
+
+
+def _content_words(text):
+    """The words that carry a question's topic (lower case, crude plural folding, no filler)."""
+    return {w.lower().rstrip("s") for w in _WORD.findall(text) if w.lower() not in _FILLER}
+
+
+def _too_similar(question, earlier):
+    """True when most of the question's topic words already appear in an earlier question (a rephrase)."""
+    words = _content_words(question)
+    for old in earlier:
+        old_words = _content_words(old)
+        if min(len(words), len(old_words)) >= 3 and len(words & old_words) / min(len(words), len(old_words)) >= 0.5:
+            return True
+    return False
+
+
 def _next_degree_question(state, user_id):
-    data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state),
-                                                           state.get("language", "English")),
-                            prompts.JSON_SYSTEM, "degree_quiz_question", user_id, schema=schemas.DEGREE_QUESTION))
-    question = str(data.get("question", "")).strip() if isinstance(data, dict) else ""
-    if not question:
-        raise ValueError("No question came back")
+    """The next question. If it is a rephrase of an earlier one, ask the model once more, telling it so."""
+    earlier = [h["question"] for h in state["history"]]
+    rejected = []
+    question = ""
+    for _ in range(2):
+        data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state),
+                                                               state.get("language", "English"), rejected),
+                                prompts.JSON_SYSTEM, "degree_quiz_question", user_id, schema=schemas.DEGREE_QUESTION))
+        question = str(data.get("question", "")).strip() if isinstance(data, dict) else ""
+        if not question:
+            raise ValueError("No question came back")
+        if not _too_similar(question, earlier):
+            break
+        rejected.append(question)
     return question
 
 
@@ -298,15 +328,40 @@ def _final_picks(state, user_id):
     return picks[:DEGREE_RESULTS]
 
 
+def _where_taught(name, df):
+    """Where a degree is taught, from the DGES table: highest cut-off first, at most WHERE_TAUGHT_MAX places."""
+    if df is None or df.empty or "institution_name" not in df:
+        return []
+    wanted = name.strip().lower()
+    rows = df[df["course_name"].map(lambda n: _TRAILING_PARENS.sub("", str(n)).strip().lower() == wanted)]
+    places = {}
+    for _, row in rows.iterrows():
+        place = {"institution": str(row["institution_name"])}
+        for key, column in (("cutoff_2026", "last_grade"), ("cutoff_2025", "last_grade_2025")):
+            value = row.get(column)
+            if value is not None and value == value:  # not missing
+                place[key] = round(float(value), 1)
+        old = places.setdefault(place["institution"], place)  # variants at one university merge, best grade each year
+        for key in ("cutoff_2026", "cutoff_2025"):
+            if key in place:
+                old[key] = max(old.get(key, 0), place[key])
+    ranked = sorted(places.values(), key=lambda p: -p.get("cutoff_2026", 0))
+    return ranked[:WHERE_TAUGHT_MAX]
+
+
 def _degree_question_result(state, excluded=None):
+    asked = len(state["history"])
     out = {
         "done": False,
-        "question_number": len(state["history"]) + 1,
+        "question_number": asked + 1,
         "max_questions": DEGREE_MAX_QUESTIONS,
         "degrees_still_possible": len(state["remaining"]),
         "question": state["current"],
         "next_step": "Ask the student exactly this question, then call degree_quiz with their answer.",
     }
+    if asked >= DEGREE_MIN_TO_FINISH:
+        out["can_finish_now"] = True
+        out["next_step"] += " If the student wants to stop and see results, call degree_quiz with finish_now=true."
     if excluded:
         out["just_ruled_out"] = excluded
     return out
@@ -314,9 +369,14 @@ def _degree_question_result(state, excluded=None):
 
 def _degree_finish(state, session, user_id, excluded=None):
     picks = _final_picks(state, user_id)
+    df = load_dges_df()
+    for pick in picks:
+        pick["offered_at"] = _where_taught(pick["degree"], df)
     state["done"] = True
     result = {"done": True, "field": state["field"], "questions_asked": len(state["history"]),
-              "top_degrees": picks}
+              "top_degrees": picks,
+              "next_step": "Show the 3 degrees with their reasons. Under each, list where it is taught (offered_at: "
+                           "university and last admitted grade), highest first, and say the grades are from the DGES first phase."}
     if excluded:
         result["just_ruled_out"] = excluded
     session["last_degree_result"] = result
@@ -327,15 +387,17 @@ def _degree_finish(state, session, user_id, excluded=None):
     "degree_quiz",
     "Run the degree quiz for a field the student names (e.g. 'computer science'). It asks 3 to 15 questions, "
     "each answer rules out some degrees offered in Portugal, and it ends with the 3 best-fitting degrees. "
-    "Call with field to start, then once per answer with ONLY the answer (leave field out). Always pass language (the language the student writes in). Ask each question exactly as returned.",
+    "Call with field to start, then once per answer with ONLY the answer (leave field out). Always pass language (the language the student writes in). Ask each question exactly as returned. "
+    "If the student wants to stop early, call with finish_now=true (works after 3 answers).",
     {"properties": {
         "field": {"type": "string", "description": "The field or sector to explore; needed to start"},
         "answer": {"type": "string", "description": "The student's answer to the current question"},
         "restart": {"type": "boolean", "description": "Throw away progress and start again"},
+        "finish_now": {"type": "boolean", "description": f"End early and get results (needs at least {DEGREE_MIN_TO_FINISH} answers)"},
         "language": {"type": "string", "description": "The language the student writes in: English or Portuguese. Always pass it"}}},
     uses_session=True,
 )
-def degree_quiz(user_id, session, field=None, answer=None, restart=False, language=None):
+def degree_quiz(user_id, session, field=None, answer=None, restart=False, language=None, finish_now=False):
     state = session.get("degree_quiz")
     answering = state is not None and not state.get("done") and answer is not None and str(answer).strip()
     wants_new = restart or state is None or state.get("done") or (
@@ -359,13 +421,16 @@ def degree_quiz(user_id, session, field=None, answer=None, restart=False, langua
     if language:
         state["language"] = _language(language)
     if answer is None or not str(answer).strip():
+        if finish_now and len(state["history"]) >= DEGREE_MIN_TO_FINISH and not state.get("done"):
+            return _degree_finish(state, session, user_id)
         return _degree_question_result(state)
 
     answer = str(answer).strip()
     excluded = _eliminate(state, answer, user_id)
     state["history"].append({"question": state["current"], "answer": answer})
     asked = len(state["history"])
-    if len(state["remaining"]) <= DEGREE_RESULTS or asked >= DEGREE_MAX_QUESTIONS:
+    if (len(state["remaining"]) <= DEGREE_RESULTS or asked >= DEGREE_MAX_QUESTIONS
+            or (finish_now and asked >= DEGREE_MIN_TO_FINISH)):
         return _degree_finish(state, session, user_id, excluded)
     state["current"] = _next_degree_question(state, user_id)
     result = _degree_question_result(state, excluded)
