@@ -280,6 +280,7 @@ def test_only_a_question_that_follows_an_answer_is_a_ready_made_reply(env):
 def test_questions_are_written_in_the_language_the_student_writes_in(env):
     call(env, "sector_quiz", {"language": "Portuguese"})
     assert "Write the question in Portuguese" in env.model.prompts["adaptive_career_question"]
+    assert "European Portuguese" in env.model.prompts["adaptive_career_question"]  # Portugal, not Brazil
     call(env, "sector_quiz", {"restart": True})  # no language given: English
     assert "Write the question in English" in env.model.prompts["adaptive_career_question"]
     call(env, "degree_quiz", {"field": "computer science", "language": "pt"})
