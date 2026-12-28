@@ -130,7 +130,7 @@ SECTOR_QUESTION_SYSTEM = (
 )
 
 
-def sector_question_prompt(number, total, context):
+def sector_question_prompt(number, total, context, language="English"):
     return f"""You are designing an indirect, projective quiz. The student must NOT be able to tell what each question measures.
 
 Current question number: {number} of {total}
@@ -147,6 +147,7 @@ RULES - NO EXCEPTIONS:
 5. NO career, job, school, study or work references.
 6. Each question uses a DIFFERENT kind of prompt from the previous ones.
 7. Do not repeat or rephrase an earlier question.
+8. Write the question in {language}.
 
 KINDS OF PROMPT (rotate through them):
 - An invented place: "You are building a city that exists only in your mind. What stands in its centre?"
@@ -210,7 +211,7 @@ Return ONLY a JSON array with the degree names (copied exactly as written above)
 or are closely related to it. Include every real match, but no unrelated degrees."""
 
 
-def degree_question_prompt(field, remaining, history):
+def degree_question_prompt(field, remaining, history, language="English"):
     return f"""TASK: NEXT_QUESTION
 
 A student is exploring the field "{field}". These degrees are still possible:
@@ -225,6 +226,7 @@ Write the NEXT question. It must:
 - split the remaining degrees as evenly as it can, so the answer rules some of them out
 - not repeat or rephrase an earlier question
 - be under 20 words
+- be written in {language} (the degree names above stay as they are, but never put one in the question)
 
 Return ONLY JSON like {{"question": "..."}}"""
 
