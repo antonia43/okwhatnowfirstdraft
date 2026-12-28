@@ -215,6 +215,8 @@ The Career Discovery quiz: 10 abstract, imaginative questions (an image, a place
 
 Returns: the next question with its number (`total_questions` is 10), or the final result when done. The questions are written by the model; if that fails, a fixed list of fallback questions is used. The final result is requested as structured output (`SECTOR_REPORT` in `config/schemas.py`) and the report is rendered from it.
 
+A question that follows an answer also carries `direct_reply` (the same text). When a round has only this one successful function call and the result has `direct_reply`, the engine shows that text to the student as it is and does not make another model call to repeat it. The first question (the model introduces the quiz) and the final result (the model presents it) have no `direct_reply`.
+
 ### `save_sector_result` (saves, session)
 No parameters. Saves the finished quiz result. Returns `{saved: true, primary_sector}`.
 Failures: guest; error result `There is no finished sector quiz to save`; exception `RuntimeError: Could not save the quiz result`.
@@ -228,6 +230,8 @@ Failures: guest; error result `There is no finished sector quiz to save`; except
 | `restart` | boolean | Start again |
 
 Asks 3 to 15 questions. Each answer rules out some of the degrees offered in Portugal for that field, and it ends with the 3 best-fitting degrees.
+
+As in `sector_quiz`, each question that follows an answer carries `direct_reply` and is shown as it is.
 Failures (error results): no field given; too few degrees match the field.
 
 ### `save_degree_results` (saves, session)

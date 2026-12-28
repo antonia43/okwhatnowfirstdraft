@@ -37,7 +37,7 @@ flowchart LR
 
 1. `pages/chat.py` receives the message (and an optional PNG, JPG or PDF of grades) and calls `chat_engine.run_turn`.
 2. `run_turn` builds the conversation: the earlier turns, the system prompt, and one extra line saying whether the student is a guest or signed in. For a signed-in student it also adds their saved profile, so the model does not need to ask for it.
-3. The model replies either with text or with one or more function calls. This repeats for at most 6 rounds (`MAX_ROUNDS` in `config/models.py`). Temperature is 0.4. If the model returns a temporary server error (500 or 503), the call is tried once more after a short wait.
+3. The model replies either with text or with one or more function calls. This repeats for at most 6 rounds (`MAX_ROUNDS` in `config/models.py`). Temperature is 0.4. If the model returns a temporary server error (500 or 503), the call is tried once more after a short wait. One shortcut: when a round is a single successful function call whose result has a `direct_reply` (the next question of a quiz), that text is shown as it is and the model is not called again, which saves one model call (about 9 seconds in the traces) per quiz question.
 4. Every function call goes through `chat_functions.call_function`, which:
    - always sets `user_id` itself. A `user_id` coming from the model is thrown away;
    - refuses functions that save anything when the user is a guest (their id starts with `guest-`);
