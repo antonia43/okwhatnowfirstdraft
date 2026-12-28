@@ -33,6 +33,10 @@ REPORT = """# Your Career Discovery Results
 """
 
 
+WORDS = ["Painting", "Gardening", "Cooking", "Sailing", "Dancing", "Climbing", "Singing", "Writing", "Cycling",
+         "Fishing", "Baking", "Hiking", "Reading", "Sketching", "Skating", "Weaving"]
+
+
 class FakeModel:
     """Answers each kind of request the quizzes make."""
 
@@ -41,6 +45,8 @@ class FakeModel:
         self.prompts = {}
         self.fail = set()
         self.eliminate = {}
+        self.repeat_first = False
+        self.first_question = None
 
     def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None, metadata=None, response_schema=None):
         kind = metadata["type"]
@@ -55,7 +61,13 @@ class FakeModel:
         if kind == "degree_quiz_candidates":
             return "Here you go: " + json.dumps(TECH + ["Not a real degree"])
         if kind == "degree_quiz_question":
-            return json.dumps({"question": f"Degree question {len(self.calls)}?"})
+            self.questions = getattr(self, "questions", 0) + 1
+            n = self.questions
+            if self.repeat_first and n == 2:
+                return json.dumps({"question": self.first_question})  # the model repeats itself once
+            question = f"Would you rather {WORDS[n % 16]} or {WORDS[(n + 5) % 16]} or {WORDS[(n + 9) % 16]}?"
+            self.first_question = self.first_question or question
+            return json.dumps({"question": question})
         if kind == "degree_quiz_eliminate":
             answer = prompt.split("Student's answer:")[1].split("\n")[0].strip()
             return json.dumps({"eliminate": self.eliminate.get(answer, [])})
@@ -297,3 +309,70 @@ def test_an_english_fallback_question_is_not_shown_as_it_is_to_a_portuguese_stud
     call(env, "sector_quiz", {"restart": True, "language": "English"})
     out = call(env, "sector_quiz", {"answer": "an island", "language": "English"})
     assert out["direct_reply"] == out["question"]
+
+
+def test_degree_quiz_can_be_finished_early_after_three_answers(env):
+    call(env, "degree_quiz", {"field": "tech"})
+    out = call(env, "degree_quiz", {"answer": "a"})
+    assert not out["done"] and "can_finish_now" not in out
+    out = call(env, "degree_quiz", {"answer": "b", "finish_now": True})  # too early: only 2 answers
+    assert not out["done"] and "can_finish_now" not in out
+    out = call(env, "degree_quiz", {"answer": "c"})
+    assert not out["done"] and out["can_finish_now"] is True and "finish_now" in out["next_step"]
+    out = call(env, "degree_quiz", {"finish_now": True})  # no answer needed to stop
+    assert out["done"] and out["questions_asked"] == 3 and len(out["top_degrees"]) == 3
+
+
+def test_finish_now_with_a_last_answer_counts_that_answer(env):
+    call(env, "degree_quiz", {"field": "tech"})
+    call(env, "degree_quiz", {"answer": "a"})
+    call(env, "degree_quiz", {"answer": "b"})
+    out = call(env, "degree_quiz", {"answer": "c", "finish_now": True})
+    assert out["done"] and out["questions_asked"] == 3
+
+
+def test_a_rephrased_question_is_asked_for_again_once(env):
+    env.model.repeat_first = True
+    first = call(env, "degree_quiz", {"field": "tech"})["question"]
+    out = call(env, "degree_quiz", {"answer": "x"})
+    assert out["question_number"] == 2 and out["question"] != first  # the repeat was thrown away
+    assert first in env.model.prompts["degree_quiz_question"] and "too close to earlier questions" in env.model.prompts["degree_quiz_question"]
+    assert env.model.calls.count("degree_quiz_question") == 3  # first question, the repeat, the retry
+
+
+def test_too_similar_detects_a_rephrase_but_not_a_new_topic():
+    assert qf._too_similar("Do you prefer data analytics or building neural networks?",
+                           ["Do you prefer data analytics or developing neural network models?"])
+    assert qf._too_similar("Do you prefer data extraction and analytics, or developing core software infrastructure?",
+                           ["Do you prefer data analytics and extraction, or developing neural network models?"])
+    assert not qf._too_similar("Would you rather work alone or in a team?",
+                               ["Do you prefer data analytics or building neural networks?"])
+
+
+def test_result_says_where_each_degree_is_taught_best_cutoff_first(env, monkeypatch):
+    df = pd.DataFrame({
+        "course_name": ["Engenharia Informática", "Engenharia Informática (Ensino em Inglês)", "Engenharia Informática",
+                        "Engenharia Informática e de Computadores", "Engenharia de Sistemas Informáticos", "Ciência de Dados"],
+        "institution_name": ["Uni A", "Uni A", "Uni B", "Uni C", "Uni D", "Uni E"],
+        "last_grade": [150.0, 160.0, 170.04, None, 120.0, 130.0],
+        "last_grade_2025": [140.0, None, 168.0, 100.0, None, None],
+    })
+    monkeypatch.setattr(qf, "load_dges_df", lambda: df.copy())
+    call(env, "degree_quiz", {"field": "tech"})
+    out = call(env, "degree_quiz", {"answer": "x", "finish_now": True})
+    assert not out["done"]
+    out = call(env, "degree_quiz", {"answer": "y"})
+    out = call(env, "degree_quiz", {"answer": "z", "finish_now": True})
+    first = out["top_degrees"][0]
+    assert first["degree"] == "Engenharia Informática"
+    assert first["offered_at"] == [
+        {"institution": "Uni B", "cutoff_2026": 170.0, "cutoff_2025": 168.0},
+        {"institution": "Uni A", "cutoff_2026": 160.0, "cutoff_2025": 140.0},  # the English-taught variant counts, best grade kept
+    ]
+    assert out["top_degrees"][1]["offered_at"] == [{"institution": "Uni C", "cutoff_2025": 100.0}]  # a missing grade is left out
+    assert "offered_at" in out["next_step"]
+
+
+def test_where_taught_is_empty_when_the_table_has_no_institutions():
+    assert qf._where_taught("Direito", DF) == []
+    assert qf._where_taught("Direito", None) == []
