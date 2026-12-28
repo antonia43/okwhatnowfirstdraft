@@ -229,11 +229,14 @@ Failures: guest; error result `There is no finished sector quiz to save`; except
 | `field` | string | Field to explore (for example `computer science`). Needed to start |
 | `answer` | string | The answer to the current question. Send only this once the quiz has started |
 | `restart` | boolean | Start again |
+| `finish_now` | boolean | End early and get the results (needs at least 3 answers). It can be sent with the last answer or alone |
 | `language` | string | `English` or `Portuguese`: the language the student writes in. The questions are written in it (degree names stay in Portuguese) |
 
-Asks 3 to 15 questions. Each answer rules out some of the degrees offered in Portugal for that field, and it ends with the 3 best-fitting degrees.
+Asks 3 to 15 questions. Each answer rules out some of the degrees offered in Portugal for that field, and it ends with the 3 best-fitting degrees. From the third answer on, each question result has `can_finish_now: true` and the model may offer to stop.
 
-As in `sector_quiz`, each question that follows an answer carries `direct_reply` and is shown as it is.
+As in `sector_quiz`, each question that follows an answer carries `direct_reply` and is shown as it is. If a new question is a rephrase of an earlier one (most of its topic words already appeared), the model is asked once more with the rejected draft in the prompt.
+
+The final result lists, for each of the 3 degrees, `offered_at`: up to 8 universities that teach it, best last admitted grade first (`cutoff_2026`, `cutoff_2025` when known), read from the DGES table in `data/universities_2026_1f.csv` (not written by the model). Variants of a degree at one university (for example the English-taught one) are merged, keeping the best grade of each year.
 Failures (error results): no field given; too few degrees match the field.
 
 ### `save_degree_results` (saves, session)
