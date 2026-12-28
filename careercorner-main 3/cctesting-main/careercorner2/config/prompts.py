@@ -218,7 +218,11 @@ Return ONLY a JSON array with the degree names (copied exactly as written above)
 or are closely related to it. Include every real match, but no unrelated degrees."""
 
 
-def degree_question_prompt(field, remaining, history, language="English"):
+def degree_question_prompt(field, remaining, history, language="English", rejected=()):
+    again = ""
+    if rejected:
+        again = "\nThese drafts were too close to earlier questions, so write something clearly different:\n" + "\n".join(
+            f"- {q}" for q in rejected) + "\n"
     return f"""TASK: NEXT_QUESTION
 
 A student is exploring the field "{field}". These degrees are still possible:
@@ -231,10 +235,13 @@ Write the NEXT question. It must:
 - be about what the student enjoys, wants to do day to day, or how they like to work (never name a degree)
 - be easy to answer in a few words, ideally a choice between two things
 - split the remaining degrees as evenly as it can, so the answer rules some of them out
-- not repeat or rephrase an earlier question
+- not repeat or rephrase an earlier question, and not return to a theme that was already covered, even in other words
+- if the degrees left are all alike, ask about a different side of the work instead (theory or practice, working alone or in a team,
+  research or industry, people or machines, building or analysing, ...)
 - be under 20 words
 - be written in {_in_language(language)} (the degree names above stay as they are, but never put one in the question)
 
+{again}
 Return ONLY JSON like {{"question": "..."}}"""
 
 
