@@ -141,10 +141,12 @@ def test_degree_quiz_eliminates_down_to_three(env):
     env.model.eliminate = {"back end": ["Ciência de Dados"], "coding": ["Gestão de Sistemas de Informação"]}
     out = call(env, "degree_quiz", {"field": "computer science"})
     assert not out["done"] and out["question_number"] == 1 and out["degrees_still_possible"] == 5
+    assert "direct_reply" not in out  # the model introduces the quiz
     out = call(env, "degree_quiz", {"answer": "back end"})
     assert out["degrees_still_possible"] == 4 and out["just_ruled_out"] == ["Ciência de Dados"] and out["question_number"] == 2
+    assert out["direct_reply"] == out["question"]
     out = call(env, "degree_quiz", {"answer": "coding"})
-    assert out["done"] and out["questions_asked"] == 2
+    assert out["done"] and out["questions_asked"] == 2 and "direct_reply" not in out
     assert [p["degree"] for p in out["top_degrees"]] == [
         "Engenharia Informática", "Engenharia Informática e de Computadores", "Engenharia de Sistemas Informáticos"]
     assert out["top_degrees"][0]["reason"] == "Fits Engenharia Informática"
@@ -260,3 +262,14 @@ def test_degree_quiz_asks_for_structured_answers(monkeypatch):
     monkeypatch.setattr(qf, "_model", Model())
     qf._pick_candidates("health", ["Medicina", "Direito"], "u")
     assert seen == [("degree_quiz_candidates", True, 0.2)]
+
+
+def test_only_a_question_that_follows_an_answer_is_a_ready_made_reply(env):
+    start = call(env, "sector_quiz")
+    assert "direct_reply" not in start  # the model introduces the quiz
+    nxt = call(env, "sector_quiz", {"answer": "a moss"})
+    assert nxt["direct_reply"] == nxt["question"]
+    for i in range(8):
+        call(env, "sector_quiz", {"answer": f"a{i}"})
+    done = call(env, "sector_quiz", {"answer": "last"})
+    assert done["done"] and "direct_reply" not in done  # the model presents the results
