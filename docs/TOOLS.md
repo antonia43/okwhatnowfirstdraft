@@ -212,10 +212,11 @@ The Career Discovery quiz: 10 abstract, imaginative questions (an image, a place
 | `answer` | string | The student's answer to the current question |
 | `finish_now` | boolean | End early (needs at least 3 answers) |
 | `restart` | boolean | Throw away progress and start again |
+| `language` | string | `English` or `Portuguese`: the language the student writes in. The model passes it, and the questions are written in it |
 
 Returns: the next question with its number (`total_questions` is 10), or the final result when done. The questions are written by the model; if that fails, a fixed list of fallback questions is used. The final result is requested as structured output (`SECTOR_REPORT` in `config/schemas.py`) and the report is rendered from it.
 
-A question that follows an answer also carries `direct_reply` (the same text). When a round has only this one successful function call and the result has `direct_reply`, the engine shows that text to the student as it is and does not make another model call to repeat it. The first question (the model introduces the quiz) and the final result (the model presents it) have no `direct_reply`.
+A question that follows an answer also carries `direct_reply` (the same text). When a round has only this one successful function call and the result has `direct_reply`, the engine shows that text to the student as it is and does not make another model call to repeat it. The first question (the model introduces the quiz) and the final result (the model presents it) have no `direct_reply`. The fixed fallback questions are English only, so for a Portuguese student they carry no `direct_reply` and the model translates them.
 
 ### `save_sector_result` (saves, session)
 No parameters. Saves the finished quiz result. Returns `{saved: true, primary_sector}`.
@@ -228,6 +229,7 @@ Failures: guest; error result `There is no finished sector quiz to save`; except
 | `field` | string | Field to explore (for example `computer science`). Needed to start |
 | `answer` | string | The answer to the current question. Send only this once the quiz has started |
 | `restart` | boolean | Start again |
+| `language` | string | `English` or `Portuguese`: the language the student writes in. The questions are written in it (degree names stay in Portuguese) |
 
 Asks 3 to 15 questions. Each answer rules out some of the degrees offered in Portugal for that field, and it ends with the 3 best-fitting degrees.
 
