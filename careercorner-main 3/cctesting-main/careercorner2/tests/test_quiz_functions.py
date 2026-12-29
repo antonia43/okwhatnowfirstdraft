@@ -376,3 +376,9 @@ def test_result_says_where_each_degree_is_taught_best_cutoff_first(env, monkeypa
 def test_where_taught_is_empty_when_the_table_has_no_institutions():
     assert qf._where_taught("Direito", DF) == []
     assert qf._where_taught("Direito", None) == []
+
+
+def test_the_chat_prompt_tells_the_model_to_list_where_each_degree_is_taught():
+    from config import prompts
+    text = prompts.SYSTEM_PROMPT
+    assert "offered_at" in text and "never from your own knowledge" in text
