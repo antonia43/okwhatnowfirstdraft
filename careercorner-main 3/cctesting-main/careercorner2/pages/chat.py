@@ -35,15 +35,15 @@ LEGEND = "Pin colours: green = safe, yellow = target, red = reach, grey = no gra
 WELCOME_TITLE = "Welcome to Okay, now what?"
 WELCOME_HTML = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 .welcome-title {{
-    font-family: 'Press Start 2P', monospace;
+    font-family: 'Press Start 2P', monospace !important;
     font-size: clamp(0.8rem, 2.1vw, 1.5rem);
     color: #FFFFFF;
     line-height: 1.6;
     margin: 0.25rem 0 1rem 0;
 }}
 .welcome-title span {{
+    font-family: 'Press Start 2P', monospace !important;  /* the global p, span, div rule would use Barlow */
     display: inline-block;
     overflow: hidden;
     white-space: nowrap;
