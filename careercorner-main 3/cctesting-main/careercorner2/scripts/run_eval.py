@@ -75,11 +75,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     from services import chat_engine, tracing
+    from utils.database import init_database
     from utils.gemini_key import get_gemini_api_key
 
     key = get_gemini_api_key()
     if not key:
         sys.exit("No Gemini API key: set GEMINI_API_KEY (or GOOGLE_API_KEY).")
+    init_database()  # the signed-in questions read a (new, empty) profile
     if not args.trace:
         tracing._client, tracing._tried = None, True
     adapter = chat_engine.GeminiAdapter(key)
