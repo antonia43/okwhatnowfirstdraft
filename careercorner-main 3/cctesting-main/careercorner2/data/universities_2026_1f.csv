@@ -1,9 +1,9 @@
 course_code,institution_name,course_name,degree_type,placed,last_grade,last_grade_2025,region,type,lat,lon
-8031,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Ciências Farmacêuticas (Preparatórios),PM,7.0,149.5,,Other,Public,,
-8086,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Medicina Veterinária (Preparatórios),PM,23.0,171.0,157.5,Other,Public,,
-9022,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Ciências Agrárias,L1,10.0,119.3,,Other,Public,,
-L344,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Guias de Natureza e Património,L1,5.0,136.3,119.5,Other,Public,,
-L390,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Biotecnologia,L1,5.0,164.5,,Other,Public,,
+8031,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Ciências Farmacêuticas (Preparatórios),PM,7.0,149.5,,Other,Public,38.6554,-27.2183
+8086,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Medicina Veterinária (Preparatórios),PM,23.0,171.0,157.5,Other,Public,38.6554,-27.2183
+9022,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Ciências Agrárias,L1,10.0,119.3,,Other,Public,38.6554,-27.2183
+L344,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Guias de Natureza e Património,L1,5.0,136.3,119.5,Other,Public,38.6554,-27.2183
+L390,Universidade dos Açores - Faculdade de Ciências Agrárias e do Ambiente,Biotecnologia,L1,5.0,164.5,,Other,Public,38.6554,-27.2183
 9135,Universidade dos Açores - Faculdade de Ciências Sociais e Humanas,Estudos Europeus,L1,12.0,117.0,129.0,Other,Public,37.7412,-25.6756
 9181,Universidade dos Açores - Faculdade de Ciências Sociais e Humanas,História,L1,25.0,137.8,140.3,Other,Public,37.7412,-25.6756
 9219,Universidade dos Açores - Faculdade de Ciências Sociais e Humanas,Psicologia,L1,40.0,151.0,151.5,Other,Public,37.7412,-25.6756
@@ -1167,5 +1167,5 @@ L066,Instituto Politécnico de Lisboa - Escola Superior de Saúde de Lisboa,Imag
 L067,Instituto Politécnico de Lisboa - Escola Superior de Saúde de Lisboa,Fisiologia Clínica,L1,43.0,147.5,,Lisbon,Polytechnic,38.76,-9.163
 L068,Instituto Politécnico de Lisboa - Escola Superior de Saúde de Lisboa,Ciências Biomédicas Laboratoriais,L1,61.0,155.5,,Lisbon,Polytechnic,38.76,-9.163
 L161,Instituto Politécnico de Lisboa - Escola Superior de Saúde de Lisboa,Ortóptica e Ciências da Visão,L1,36.0,132.0,,Lisbon,Polytechnic,38.76,-9.163
-9500,Universidade de Lisboa - Escola Superior de Enfermagem,Enfermagem,L1,278.0,155.3,,Lisbon,Public,,
+9500,Universidade de Lisboa - Escola Superior de Enfermagem,Enfermagem,L1,278.0,155.3,,Lisbon,Public,38.7223,-9.1393
 9500,Universidade do Porto - Escola Superior de Enfermagem,Enfermagem,L1,257.0,160.8,160.0,Porto,Public,41.1523,-8.636
