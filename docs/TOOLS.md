@@ -232,7 +232,7 @@ Failures: guest; error result `There is no finished sector quiz to save`; except
 | `finish_now` | boolean | End early and get the results (needs at least 3 answers). It can be sent with the last answer or alone |
 | `language` | string | `English` or `Portuguese`: the language the student writes in. The questions are written in it (degree names stay in Portuguese) |
 
-Asks 3 to 15 questions. Each answer rules out some of the degrees offered in Portugal for that field, and it ends with the 3 best-fitting degrees. From the third answer on, each question result has `can_finish_now: true` and the model may offer to stop.
+Asks 3 to 12 questions. Each answer rules out some of the degrees offered in Portugal for that field, and it ends with the 3 best-fitting degrees. From the third answer on, each question result has `can_finish_now: true` and the model may offer to stop.
 
 As in `sector_quiz`, each question that follows an answer carries `direct_reply` and is shown as it is. Questions never repeat a theme: each question must be about one dimension from a fixed list (`DEGREE_DIMENSIONS` in `config/prompts.py`: theory or practice, alone or in a team, research or industry, and so on), and each dimension is used once (the sub-area one twice, because narrowing a field takes a couple of questions). The dimensions are chosen so that they do not overlap, and the prompt lists the themes already covered. The model names the dimension it chose with each question. A draft that uses a used-up dimension, or rewords an earlier question, is thrown away and the model is asked again (3 tries in all). If nothing acceptable comes back, the quiz ends and gives results from the degrees left, instead of asking a repeat.
 
