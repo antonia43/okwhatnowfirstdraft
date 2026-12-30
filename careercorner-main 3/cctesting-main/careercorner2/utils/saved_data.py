@@ -52,6 +52,7 @@ def compare_universities(universities, student_grade_200):
         cutoff = university_grade_200(uni)
         comparison = compare_with_cutoff(student_grade_200, cutoff)
         results.append({
+            "course_code": uni.get("course_code", ""),
             "name": uni.get("name", ""),
             "program_name": uni.get("program_name", ""),
             "location": uni.get("location", ""),

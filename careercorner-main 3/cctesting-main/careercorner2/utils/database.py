@@ -1,5 +1,16 @@
 import json
-from utils.db import connect, IntegrityError, DB_PATH
+from utils.db import connect, IntegrityError
+
+
+class DatabaseReadError(RuntimeError):
+    """Saved data could not be read. It is raised, not turned into "nothing saved": an empty answer would be
+    wrong for the student, and saving on top of it would wipe what is stored."""
+
+    def __init__(self, what, cause):
+        print(f"Error loading {what}: {cause}")
+        super().__init__(f"Could not read the saved {what} just now. Please try again in a moment.")
+
+
 def init_database():
     conn = connect()
     c = conn.cursor()
@@ -97,15 +108,13 @@ def init_database():
     )
     """)
 
-
-
     conn.commit()
     conn.close()
 
-    print("✓ Database initialized with reports table")
 
 # university functions
 def save_university(user_id: str, uni_data: dict) -> bool:
+    """True when saved, False when it was already in the list. Any other problem is raised."""
     try:
         conn = connect()
         c = conn.cursor()
@@ -124,10 +133,11 @@ def save_university(user_id: str, uni_data: dict) -> bool:
         conn.close()
         return True
     except IntegrityError:
+        conn.close()
         return False
     except Exception as e:
         print(f"Error saving university: {e}")
-        return False
+        raise RuntimeError("Could not save the university. Please try again in a moment.") from e
 
 def get_saved_universities(user_id: str) -> list:
     try:
@@ -143,8 +153,7 @@ def get_saved_universities(user_id: str) -> list:
             universities.append(uni_data)
         return universities
     except Exception as e:
-        print(f"Error loading saved universities: {e}")
-        return []
+        raise DatabaseReadError("universities", e) from e
 
 def remove_saved_university(user_id: str, institution_name: str, program_name: str) -> bool:
     try:
@@ -169,79 +178,7 @@ def remove_saved_university(user_id: str, institution_name: str, program_name: s
         return uni_deleted or report_deleted
     except Exception as e:
         print(f"Error removing university: {e}")
-        return False
-
-def is_university_saved(user_id: str, institution_name: str, program_name: str) -> bool:
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute('SELECT COUNT(*) FROM saved_universities WHERE user_id = ? AND institution_name = ? AND program_name = ?', 
-                 (user_id, institution_name, program_name))
-        count = c.fetchone()[0]
-        conn.close()
-        return count > 0
-    except Exception as e:
-        print(f"Error checking saved status: {e}")
-        return False
-
-def get_saved_count(user_id: str) -> int:
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute('SELECT COUNT(*) FROM saved_universities WHERE user_id = ?', (user_id,))
-        count = c.fetchone()[0]
-        conn.close()
-        return count
-    except Exception as e:
-        print(f"Error getting count: {e}")
-        return 0
-
-def clear_all_saved(user_id: str) -> bool:
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute('DELETE FROM saved_universities WHERE user_id = ?', (user_id,))
-        conn.commit()
-        conn.close()
-        return True
-    except Exception as e:
-        print(f"Error clearing saved universities: {e}")
-        return False
-
-# CV functions
-def save_user_cv(user_id: str, parsed_data: dict):
-    """Save parsed CV data (modern version)"""
-    try:
-        conn = connect()
-        cur = conn.cursor()
-        cur.execute("""
-            INSERT INTO user_cvs (user_id, parsed_data)
-            VALUES (?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET
-                parsed_data = excluded.parsed_data,
-                updated_at = CURRENT_TIMESTAMP
-        """, (user_id, json.dumps(parsed_data)))
-        conn.commit()
-        conn.close()
-    except Exception as e:
-        print(f"Error saving CV: {e}")
-
-def load_user_cv(user_id: str):
-    """Load user CV data"""
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute("SELECT parsed_data FROM user_cvs WHERE user_id = ?", (user_id,))
-        row = c.fetchone()
-        conn.close()
-        if row:
-            return json.loads(row[0])
-        return None
-    except Exception as e:
-        print(f"Error loading CV: {e}")
-        return None
-
-
+        raise RuntimeError("Could not remove the university. Please try again in a moment.") from e
 
 # reports functions
 def save_report(user_id: str, report_type: str, title: str, content: str, cv_data: dict = None):
@@ -262,90 +199,36 @@ def save_report(user_id: str, report_type: str, title: str, content: str, cv_dat
         print(f"Error saving report: {e}")
         return None
 
-'''
 def load_reports(user_id: str, report_type: str):
+    """Saved quiz results of one kind, newest first."""
     try:
         conn = connect()
         c = conn.cursor()
         c.execute("""
-            SELECT id, title, content, cv_json 
-            FROM professional_reports 
-            WHERE user_id = ? AND report_type = ? 
-            ORDER BY created_at DESC
+            SELECT id, title, content, cv_json
+            FROM professional_reports
+            WHERE user_id = ? AND report_type = ?
+            ORDER BY id DESC
         """, (user_id, report_type))
-        reports = []
-        for row in c.fetchall():
-            cv_data = json.loads(row[3]) if row[3] else {}
-            reports.append({
-                "id": row[0],
-                "title": row[1],
-                "content": row[2],
-                "cv_data": cv_data
-            })
-        conn.close()
-        return reports
-    except Exception as e:
-        print(f"Error loading reports: {e}")
-        return []
-'''
-
-def load_reports(user_id: str, report_type: str):
-    try:
-        conn = connect()
-        c = conn.cursor()
-        
-        # Check if cv_json column exists first (safe upgrade)
-        has_cv_json = True
-        
-        if has_cv_json:
-            c.execute("""
-                SELECT id, title, content, cv_json
-                FROM professional_reports
-                WHERE user_id = ? AND report_type = ?
-                ORDER BY id DESC
-            """, (user_id, report_type))
-        else:
-            # Fallback if column doesn't exist yet
-            c.execute("""
-                SELECT id, title, content
-                FROM professional_reports
-                WHERE user_id = ? AND report_type = ?
-                ORDER BY id DESC
-            """, (user_id, report_type))
-        
         rows = c.fetchall()
         conn.close()
-        
-        reports = []
-        for row in rows:
-            report = {
-                "id": row[0],
-                "title": row[1],
-                "content": row[2],
-            }
-            
-            # Only add cv_data if column exists and has value
-            if has_cv_json and len(row) > 3 and row[3]:
-                try:
-                    report["cv_data"] = json.loads(row[3])
-                except:
-                    report["cv_data"] = None
-            else:
-                report["cv_data"] = None
-            
-            reports.append(report)
-        
-        return reports
-        
     except Exception as e:
-        print(f"✗ Error loading reports: {e}")
-        return []
+        raise DatabaseReadError("quiz results", e) from e
+    reports = []
+    for row in rows:
+        try:
+            cv_data = json.loads(row[3]) if row[3] else None
+        except ValueError:
+            cv_data = None
+        reports.append({"id": row[0], "title": row[1], "content": row[2], "cv_data": cv_data})
+    return reports
 
-def delete_report(report_id: int):
+def delete_report(report_id: int, user_id: str):
+    """Delete one saved result, only when it belongs to this student."""
     try:
         conn = connect()
         c = conn.cursor()
-        c.execute("DELETE FROM professional_reports WHERE id = ?", (report_id,))
+        c.execute("DELETE FROM professional_reports WHERE id = ? AND user_id = ?", (report_id, user_id))
         result = c.rowcount > 0
         conn.commit()
         conn.close()
@@ -353,67 +236,6 @@ def delete_report(report_id: int):
     except Exception as e:
         print(f"Error deleting report: {e}")
         return False
-
-
-def save_quiz_result(user_id: str, quiz_data: dict):
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute("""
-            INSERT INTO user_quizzes (user_id, quiz_data)
-            VALUES (?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET
-                quiz_data = excluded.quiz_data,
-                created_at = CURRENT_TIMESTAMP
-        """, (user_id, json.dumps(quiz_data)))
-        conn.commit()
-        conn.close()
-        print(f"✓ Saved quiz for user {user_id}")
-        return True
-    except Exception as e:
-        print(f"✗ Error saving quiz: {e}")
-        return False
-
-def load_user_quiz(user_id: str):
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute("SELECT quiz_data FROM user_quizzes WHERE user_id = ?", (user_id,))
-        result = c.fetchone()
-        conn.close()
-        
-        if result and result[0]:
-            return json.loads(result[0])
-        return None
-    except Exception as e:
-        print(f"✗ Error loading quiz: {e}")
-        return None
-
-def load_career_quiz_metadata(user_id: str):
-    """Load latest career quiz cv_data (sectors) for Degree Picker"""
-    try:
-        conn = connect()
-        c = conn.cursor()
-        c.execute("""
-            SELECT cv_json 
-            FROM professional_reports 
-            WHERE user_id = ? AND report_type = 'career_quiz'
-            ORDER BY id DESC 
-            LIMIT 1
-        """, (user_id,))
-        
-        result = c.fetchone()
-        conn.close()
-        
-        if result and result[0]:
-            return json.loads(result[0])
-        
-        return None
-        
-    except Exception as e:
-        print(f"✗ Error loading career quiz metadata: {e}")
-        return None
-
 
 # chat history + student profile
 def create_conversation(user_id: str, title: str = "New chat"):
@@ -453,8 +275,7 @@ def get_conversations(user_id: str) -> list:
         conn.close()
         return [{"id": r[0], "title": r[1], "updated_at": str(r[2])} for r in rows]
     except Exception as e:
-        print(f"Error loading conversations: {e}")
-        return []
+        raise DatabaseReadError("chats", e) from e
 
 def get_messages(conversation_id: int, user_id: str) -> list:
     try:
@@ -465,8 +286,7 @@ def get_messages(conversation_id: int, user_id: str) -> list:
         conn.close()
         return [{"role": r[0], "content": r[1]} for r in rows]
     except Exception as e:
-        print(f"Error loading messages: {e}")
-        return []
+        raise DatabaseReadError("messages", e) from e
 
 def rename_conversation(conversation_id: int, user_id: str, title: str) -> bool:
     try:
@@ -522,11 +342,8 @@ def load_student_profile(user_id: str) -> dict:
             return json.loads(row[0])
         return {}
     except Exception as e:
-        print(f"Error loading student profile: {e}")
-        return {}
+        raise DatabaseReadError("profile", e) from e
 
-# initialising on import
+
 if __name__ == "__main__":
     init_database()
-
-init_database()

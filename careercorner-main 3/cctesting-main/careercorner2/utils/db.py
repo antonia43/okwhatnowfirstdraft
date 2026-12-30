@@ -86,10 +86,13 @@ class _Connection:
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        if exc_type is None:
-            self._raw.commit()
-        else:
-            self._raw.rollback()
+        try:
+            if exc_type is None:
+                self._raw.commit()
+            else:
+                self._raw.rollback()
+        finally:
+            self._raw.close()
         return False
 
 
