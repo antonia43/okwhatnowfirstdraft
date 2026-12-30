@@ -7,13 +7,13 @@ stand-in model. GeminiAdapter is the real model; tests pass a fake with the same
 generate() method.
 """
 import json
-import time
 
 from services import chat_functions, tracing
+from services.gemini_client import with_retry
 
 from config.models import CHAT_MODEL as MODEL_NAME, CHAT_TEMPERATURE as TEMPERATURE
-from config.models import MAX_ROUNDS, MODEL_RETRIES as RETRIES, RETRY_WAIT
-from config.prompts import OPENING_MESSAGE, SYSTEM_PROMPT
+from config.models import MAX_ROUNDS
+from config.prompts import OPENING_MESSAGE, SYSTEM_PROMPT  # noqa: F401  (the chat page shows OPENING_MESSAGE)
 
 
 def declarations():
@@ -69,14 +69,8 @@ class GeminiAdapter:
             out.append(types.Content(role=m["role"], parts=parts))
         return out
 
-    def _call(self, model, contents, config, tries=RETRIES):
-        for attempt in range(tries):
-            try:
-                return self.client.models.generate_content(model=model, contents=contents, config=config)
-            except Exception as exc:  # briefly busy (503) or rate limited (429): wait and try again
-                if getattr(exc, "code", None) not in (500, 503) or attempt == tries - 1:
-                    raise
-                time.sleep(RETRY_WAIT[min(attempt, len(RETRY_WAIT) - 1)])
+    def _call(self, model, contents, config):
+        return with_retry(lambda: self.client.models.generate_content(model=model, contents=contents, config=config))
 
     def _other_models(self):
         """Other text models this key can use, Flash ones first, newest names first."""
@@ -107,7 +101,7 @@ class GeminiAdapter:
             response = None
             for other in self._other_models():  # the main model is unavailable: try the other Flash models
                 try:
-                    response = self._call(other, contents, config, tries=2)
+                    response = self._call(other, contents, config)
                     self.model = other
                     break
                 except Exception:
@@ -129,6 +123,8 @@ def _saved_profile(user_id, session):
     """The student's saved profile as short text, read here so the model does not spend a round asking for it."""
     try:
         out = chat_functions.call_function("get_student_profile", {}, user_id, session)
+        if not out.get("ok"):  # not the same as an empty profile, so the model must not say nothing is saved
+            return "could not be read just now (do not say that nothing is saved)"
         text = json.dumps(out.get("result", {}), ensure_ascii=False, default=str)
     except Exception:
         return "unavailable"

@@ -8,7 +8,7 @@ import unicodedata
 
 from services.chat_functions import chat_function
 from services.grade_functions import ENTRIES, _combined, _has_grades
-from services.university_functions import find_program, program_from_row
+from services.university_functions import find_program, program_from_row, region_key
 from utils.dges import load_dges_df, normalize_text
 from utils.dges_requirements import (admission_for, competition_text, exam_average_needed,
                                      exam_options_text, requirements_for, what_if)
@@ -136,7 +136,7 @@ def find_safer_alternatives(user_id, course_code, institution_name, region=None,
     field = target_req and target_req.get("cnaef")
     school = secondary_average(data["grades"]) * 10
     exams = data["grades"].get("exams")
-    wanted_region = normalize_text(region).strip() if region else None
+    wanted_region = region_key(region) or None
     df = load_dges_df()
     found, missing_exam = [], 0
     for _, r in df.iterrows():

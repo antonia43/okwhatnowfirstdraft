@@ -169,7 +169,22 @@ def compare_saved_universities(user_id, grade_200=None):
     grade = _grade_to_use(user_id, grade_200)
     if grade is None:
         return {"error": "No grade known yet. Ask for the student's grades first."}
-    return grade_tools.compare_with_saved_universities(user_id, grade)
+    results = grade_tools.compare_with_saved_universities(user_id, grade)
+    if grade_200 is None:  # saved grades: use each program's own exams and weights, as everywhere else in the app
+        from services.university_functions import _apply_program_formulas
+
+        for item in results:
+            program = {"course_code": item["course_code"], "institution_name": item["name"],
+                       "last_grade_200": item["last_grade_200"], "chance": item["status"]}
+            _apply_program_formulas([program], user_id)
+            if "admission_grade_200" in program:
+                item.update(status=program["chance"], margin_200=program["margin_200"],
+                            admission_grade_200=program["admission_grade_200"])
+                item.pop("message", None)
+                item.pop("student", None)
+                if program.get("not_eligible"):
+                    item["not_eligible"] = program["not_eligible"]
+    return results
 
 
 def grades_to_entries(grades):

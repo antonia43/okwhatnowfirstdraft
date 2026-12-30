@@ -1,20 +1,21 @@
-import streamlit as st
-import sqlite3
-from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime, timezone
-import re
 import os
+import re
+from datetime import datetime, timezone
+
+import streamlit as st
 from dotenv import load_dotenv
-from pathlib import Path
-import tempfile
-from utils.database import init_database
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from utils.db import IntegrityError, connect
 
 load_dotenv()
 
-from utils.db import connect, IntegrityError, DB_PATH
+MIN_PASSWORD_LENGTH = 8
+# Stored instead of a password hash for accounts made with Google. It is not a hash, so no password matches it.
+NO_PASSWORD = "google-sign-in-only"
+# Google accounts made before 30 Dec 2026 were stored with this fixed password, so it must never open an account.
+_OLD_GOOGLE_PASSWORD = "google_oauth_placeholder"
 
-def init_db():
-    return init_database()
 
 def get_user_by_username(conn, username):
     cur = conn.cursor()
@@ -28,8 +29,9 @@ def get_user_by_username(conn, username):
     return None
 
 def create_user(conn, username, display_name, email, password):
+    """Add an account. password None means the student signs in with Google only."""
     try:
-        pw_hash = generate_password_hash(password)
+        pw_hash = NO_PASSWORD if password is None else generate_password_hash(password)
         now_utc = datetime.now(timezone.utc).isoformat()
         cur = conn.cursor()
         cur.execute(
@@ -41,17 +43,37 @@ def create_user(conn, username, display_name, email, password):
     except IntegrityError:
         return False
 
-def login_ui(conn=None):
-    if conn is None:
-        conn = connect()
-    
+def password_matches(user, password):
+    """True when this password opens this account. A Google-only account has no password that works."""
+    if not user or not password or password == _OLD_GOOGLE_PASSWORD:
+        return False
+    return check_password_hash(user["password_hash"], password)
+
+
+def registration_problem(display_name, username, email, password, confirm):
+    """What is wrong with a registration, in words for the student, or None when it is fine."""
+    if not re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email):
+        return "Invalid email"
+    if not display_name.strip() or not username:
+        return "Name and username required"
+    if "@" in username and username != email:  # otherwise someone could sit on another student's email
+        return "The username can't be someone else's email"
+    if len(password.strip()) < MIN_PASSWORD_LENGTH or password == _OLD_GOOGLE_PASSWORD:
+        return f"Choose a password with at least {MIN_PASSWORD_LENGTH} characters"
+    if password != confirm:
+        return "Passwords don't match"
+    return None
+
+
+def login_ui():
     st.subheader("Login")
     username = st.text_input("Username/Email", key="login_username").strip().lower()
     password = st.text_input("Password", type="password", key="login_password")
 
     if st.button("Login"):
-        user = get_user_by_username(conn, username)
-        if user and check_password_hash(user["password_hash"], password):
+        with connect() as conn:
+            user = get_user_by_username(conn, username)
+        if password_matches(user, password):
             st.session_state.logged_in = True
             st.session_state.username = user["email"]
             st.session_state.user_display_name = user["display_name"]
@@ -59,16 +81,11 @@ def login_ui(conn=None):
             st.success(f"Welcome back, {user['display_name']}!")
             st.rerun()
         else:
-            st.error("Invalid username or password.")
+            st.error("Invalid username or password. If you registered with Google, use the Google button.")
 
-    if conn:
-        conn.close()
     return st.session_state.get("logged_in", False)
 
-def register_ui(conn=None):
-    if conn is None:
-        conn = connect()
-    
+def register_ui():
     st.subheader("Register")
     display_name = st.text_input("Full name")
     username = st.text_input("Username", key="reg_username").strip().lower()
@@ -77,32 +94,17 @@ def register_ui(conn=None):
     confirm_pw = st.text_input("Confirm Password", type="password", key="reg_confirm")
 
     if st.button("Create Account"):
-        EMAIL_PATTERN = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
-        if not re.match(EMAIL_PATTERN, email):
-            st.error("Invalid email")
+        problem = registration_problem(display_name, username, email, password, confirm_pw)
+        if problem:
+            st.error(problem)
             return
-        if password != confirm_pw:
-            st.error("Passwords don't match")
-            return
-        if not display_name or not username:
-            st.error("Name and username required")
-            return
-
-        if create_user(conn, username, display_name, email, password):
+        with connect() as conn:
+            created = create_user(conn, username, display_name, email, password)
+        if created:
             st.success("Account created! Please login.")
         else:
             st.error("Username/email exists")
 
-    if conn:
-        conn.close()
-
-def require_login():
-    if "logged_in" not in st.session_state or not st.session_state.logged_in:
-        st.warning("Please log in")
-        st.stop()
-
-def current_user():
-    return st.session_state.get("user", None)
 
 def google_login_button():
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")

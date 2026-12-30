@@ -1,9 +1,9 @@
 """Resource abilities: exam papers, scholarships and study-resource search.
 
-The links and the search prompt are the same as the old Resources page
-(services/tools.py). Only the web search needs Gemini; it is loaded when used.
+Only the web search needs Gemini; it is loaded when used. Its prompt and model name are in config/.
 Career options, salaries and city guides were left out on purpose.
 """
+from config import models, prompts
 from services.chat_functions import chat_function
 
 EXAM_PAPER_LINKS = [
@@ -22,23 +22,16 @@ SCHOLARSHIPS = [
      "url": "https://erasmus-plus.ec.europa.eu/opportunities/opportunities-for-individuals/students"},
 ]
 
-_tools = None  # tests put a fake here
+_model = None  # tests put a fake here
 
 
-def _search_tools():
-    if _tools is not None:
-        return _tools
-    from services import tools
+def _search_model():
+    if _model is not None:
+        return _model
+    from services.gemini_client import GeminiClient
+    from utils.gemini_key import get_gemini_api_key
 
-    return tools
-
-
-def _search(function_name, *args):
-    """Run one of the Google-search helpers and return {answer, sources}."""
-    result = getattr(_search_tools(), function_name)(*args)
-    if not result.get("success"):
-        raise RuntimeError(result.get("error") or "The web search failed")
-    return {"answer": result["answer"], "sources": result.get("sources", [])}
+    return GeminiClient(api_key=get_gemini_api_key(), model=models.SEARCH_MODEL)
 
 
 def _required(value, what):
@@ -72,5 +65,9 @@ def get_scholarships(user_id):
      "required": ["subject"]},
 )
 def find_study_resources(user_id, subject):
-    return _search("get_study_resources_web", _required(subject, "which subject to study"))
+    prompt = prompts.study_resources_prompt(_required(subject, "which subject to study"))
+    result = _search_model().search_web(prompt, metadata={"type": "study_resources"})
+    if not result["answer"].strip():
+        raise RuntimeError("The web search came back empty")
+    return result
 

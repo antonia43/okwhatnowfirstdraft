@@ -1,6 +1,6 @@
 """University abilities for the chat: search DGES programs, save, list, remove.
 
-Programs come from the DGES table (data/universities_2025_1f.csv). Grades are on
+Programs come from the DGES table (data/universities_2026_1f.csv). Grades are on
 the 0-200 scale. When the student's grade is known each program gets a colour
 for the map: green (safe), yellow (target), red (reach), grey (no cut-off known).
 Searching needs no grade and no login; saving needs a login.
@@ -92,14 +92,18 @@ def _narrow_institution(matches, institution):
     return matches[names.apply(lambda n: all(w in n.split() or w in n for w in words))]
 
 
+def region_key(region):
+    """A region as the table writes it, without accents: "Lisboa" and "Greater Lisbon" both become "lisbon"."""
+    wanted = normalize_text(region or "").strip()
+    return REGION_ALIASES.get(wanted, wanted)
+
+
 def search_programs(degree_name, grade_200=None, region=None, limit=DEFAULT_LIMIT, df=None, institution=None):
     """Programs for a degree name, highest last-placed grade first."""
     df = load_dges_df() if df is None else df
     matches = find_programs(degree_name, df)
     if region and not matches.empty:
-        wanted = normalize_text(region).strip()
-        wanted = REGION_ALIASES.get(wanted, wanted)
-        matches = matches[matches["region"].apply(normalize_text).str.contains(wanted, regex=False)]
+        matches = matches[matches["region"].apply(normalize_text).str.contains(region_key(region), regex=False)]
     institution_matched = None
     other_programs = []
     if institution and not matches.empty:
@@ -199,7 +203,11 @@ def _apply_program_formulas(programs, user_id):
      "required": ["degree_name"]},
 )
 def search_universities(user_id, degree_name, grade_200=None, region=None, limit=DEFAULT_LIMIT, institution=None, show_map=False):
-    result = search_programs(degree_name, _grade_to_use(user_id, grade_200), region, limit, institution=institution)
+    try:
+        grade = _grade_to_use(user_id, grade_200)
+    except Exception:  # the saved grades cannot be read: still show the programs, without colours
+        grade = None
+    result = search_programs(degree_name, grade, region, limit, institution=institution)
     result["map_open"] = bool(show_map)
     try:
         _apply_program_formulas(result["universities"], user_id)
@@ -255,6 +263,8 @@ def get_saved_universities(user_id):
         if grade is not None:
             item["chance"] = compare_with_cutoff(grade, last)["status"]
         out.append(item)
+    if grade is not None:
+        _apply_program_formulas(out, user_id)  # the same rule as the chat, so both places show the same chance
     return {"count": len(out), "grade_used_200": grade, "universities": out}
 
 

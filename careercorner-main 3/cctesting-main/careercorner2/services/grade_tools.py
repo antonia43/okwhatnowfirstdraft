@@ -8,13 +8,11 @@ the chat give the same answers:
 - check_course_grade_range                                : min / max / position against DGES
 - compare_with_saved_universities                         : safe / target / reach per saved university
 - extract_grades_from_file                                : read a transcript with Gemini
-- generate_international_overview                         : AI overview for international students
 
 Grades: school subjects are 0-20, exams, the CIF and DGES last-placed grades are 0-200.
 """
 import json
 import re
-import os
 from datetime import datetime
 
 from config import models, prompts, schemas
@@ -325,59 +323,3 @@ def extract_grades_from_file(file_bytes, mime_type, student_type="portuguese",
     except Exception as e:
         raise GradeExtractionError(f"Error extracting grades: {e}") from e
     return parse_extraction(raw)
-
-
-# ---- international overview -----------------------------------------------------
-
-def build_international_overview_prompt(grades_data):
-    subjects = grades_data.get("subjects", [])
-    country = grades_data.get("country", "International")
-    grade_scale = grades_data.get("grade_scale", "Unknown")
-    subjects_text = "\n".join(
-        f"- {s['name']}: {s['grade']} ({s.get('year', 'N/A')})" for s in subjects
-    )
-    return f"""Analyze this international student's academic profile and provide insights.
-
-**Student Profile:**
-- Country: {country}
-- Grade Scale: {grade_scale}
-- Total Subjects: {len(subjects)}
-
-**Grades:**
-{subjects_text}
-
-**Provide a structured analysis:**
-
-## Academic Strengths
-[Identify 3-4 subjects where the student excels and what this indicates about their skills]
-
-## Areas for Improvement
-[Identify 2-3 subjects that could be improved and provide constructive advice]
-
-## Recommended Degree Paths
-[Based on their grades, suggest 4-5 specific degree programs they would be well-suited for. Be specific with degree names.]
-
-## Study Tips
-[2-3 actionable tips to improve in weaker areas]
-
----
-
-**FORMATTING RULES:**
-- Use markdown headers (##) and bullet points
-- Be encouraging and constructive
-- Focus on specific, actionable insights
-- Suggest degrees that match their strongest subjects
-- Keep it concise (under 400 words total)
-"""
-
-
-def generate_international_overview(grades_data, user_id=None, session_id=None, model=None):
-    """AI overview of an international student's strengths and degree ideas."""
-    model = model or _default_model()
-    return model.generate_content(
-        prompt=build_international_overview_prompt(grades_data),
-        user_id=user_id,
-        session_id=session_id,
-        temperature=0.7,
-        metadata={"type": "international_grades_overview"},
-    )
