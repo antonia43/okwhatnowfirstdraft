@@ -30,42 +30,64 @@ LEGEND = "Pin colours: green = safe, yellow = target, red = reach, grey = no gra
 
 # ---- state ---------------------------------------------------------------------
 
-# The welcome title: a tall pixel font that types itself once, followed by a blinking underscore.
-# The font is monospace, so the width in "ch" makes each step of the animation reveal one letter.
+# The welcome title: a pixel font close to the logo's, typed one letter at a time, with a purple
+# underscore that follows the typing and then keeps blinking. Each letter is its own span so the timing
+# is exact even though the font is not monospace.
 WELCOME_TITLE = "Welcome to Okay, now what?"
-WELCOME_HTML = f"""
+LETTER_SECONDS = 0.09
+
+
+def _welcome_html():
+    letters = "".join(
+        f'<span class="l" style="--i:{i}" aria-hidden="true">{"&nbsp;" if ch == " " else ch}</span>'
+        for i, ch in enumerate(WELCOME_TITLE)
+    )
+    return f"""
 <style>
 .welcome-title {{
-    font-family: 'VT323', monospace !important;
-    font-size: clamp(1.4rem, 3.4vw, 2.5rem);
+    font-family: 'Pixelify Sans', monospace !important;
+    font-size: clamp(2rem, 4.8vw, 3.6rem);
     color: #FFFFFF;
-    line-height: 1.3;
+    line-height: 1.25;
     margin: 0.25rem 0 0.75rem 0;
     white-space: nowrap;
 }}
-.welcome-title span {{
-    font-family: 'VT323', monospace !important;  /* the global p, span, div rule would use Barlow */
+.welcome-title .l {{
+    font-family: 'Pixelify Sans', monospace !important;  /* the global p, span, div rule would use Barlow */
+    position: relative;
     display: inline-block;
-    vertical-align: bottom;
+    opacity: 0;
+    animation: welcome-show 0.01s steps(1) forwards;
+    animation-delay: calc(var(--i) * {LETTER_SECONDS}s);
 }}
-.welcome-title .typed {{
-    overflow: hidden;
-    max-width: calc(100% - 1ch);
-    width: {len(WELCOME_TITLE)}ch;
-    animation: welcome-typing 2.4s steps({len(WELCOME_TITLE)}, end) 1;
-}}
-.welcome-title .underscore {{
+.welcome-title .l::after {{
+    content: "_";
+    position: absolute;
+    left: 100%;
+    top: 0;
     color: #A855F7;
-    animation: welcome-blink 0.9s step-end infinite;
+    opacity: 0;
+    animation: welcome-cursor {LETTER_SECONDS}s steps(1) forwards;
+    animation-delay: calc(var(--i) * {LETTER_SECONDS}s);
 }}
-@keyframes welcome-typing {{ from {{ width: 0; }} to {{ width: {len(WELCOME_TITLE)}ch; }} }}
-@keyframes welcome-blink {{ 50% {{ opacity: 0; }} }}
+.welcome-title .l:last-child::after {{
+    animation: welcome-blink 0.9s step-end infinite;
+    animation-delay: calc(var(--i) * {LETTER_SECONDS}s);
+}}
+@keyframes welcome-show {{ to {{ opacity: 1; }} }}
+@keyframes welcome-cursor {{ from {{ opacity: 1; }} to {{ opacity: 0; }} }}
+@keyframes welcome-blink {{ 0% {{ opacity: 1; }} 50% {{ opacity: 0; }} }}
 @media (prefers-reduced-motion: reduce) {{
-    .welcome-title .typed, .welcome-title .underscore {{ animation: none; }}
+    .welcome-title .l {{ animation: none; opacity: 1; }}
+    .welcome-title .l::after {{ animation: none; }}
+    .welcome-title .l:last-child::after {{ opacity: 1; }}
 }}
 </style>
-<div class="welcome-title" role="heading" aria-level="1"><span class="typed">{WELCOME_TITLE}</span><span class="underscore">_</span></div>
+<div class="welcome-title" role="heading" aria-level="1" aria-label="{WELCOME_TITLE}">{letters}</div>
 """
+
+
+WELCOME_HTML = _welcome_html()
 
 
 def start_new_chat():
