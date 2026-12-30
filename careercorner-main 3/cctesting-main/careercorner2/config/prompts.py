@@ -2,6 +2,7 @@
 
 Chat agent:      OPENING_MESSAGE, SYSTEM_PROMPT
 Grades from a file: PORTUGUESE_GRADES_PROMPT, INTERNATIONAL_GRADES_PROMPT (the answer shape is in config/schemas.py)
+Study resources: study_resources_prompt (the web search)
 Quizzes:         the *_prompt functions below, each returns the prompt text for one model call
 """
 
@@ -129,6 +130,22 @@ Rules:
 - Extract ALL visible subjects with their exact grades
 - Keep the grade format as shown (numbers, letters, GPA), as text
 - If the year is not shown, use N/A."""
+
+# ---- study resources (web search) -----------------------------------------------------------------------
+
+
+def study_resources_prompt(subject):
+    return f"""Find the best free study resources for {subject}.
+
+Provide DIRECT LINKS to:
+- Free online courses (Coursera, edX, Khan Academy, etc.)
+- Video tutorials (YouTube channels, playlists)
+- Practice websites and tools
+- Community resources (Discord, Reddit, forums)
+- Study guides and PDFs
+
+Format as a markdown list with clickable links. Include at least 8-10 specific resources with URLs."""
+
 
 # ---- Career Discovery quiz ------------------------------------------------------------------------------
 

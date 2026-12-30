@@ -2,6 +2,7 @@
 
 CHAT_MODEL = "gemini-3.8-flash"      # the agent the student talks to
 GRADES_MODEL = "gemini-3.8-flash"    # reading transcripts and running the quizzes
+SEARCH_MODEL = "gemini-3.8-flash"    # the web search for study resources
 
 CHAT_TEMPERATURE = 0.4
 MAX_ROUNDS = 6                       # most model calls for one student message
