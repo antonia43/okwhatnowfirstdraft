@@ -218,13 +218,11 @@ Return ONLY a JSON array with the degree names (copied exactly as written above)
 or are closely related to it. Include every real match, but no unrelated degrees."""
 
 
-# What a degree-quiz question can be about. Each one is asked about once (the sub-area one up to 3 times, because
-# narrowing a field down to a sub-area takes a few questions), so the quiz never circles one theme.
+# What a degree-quiz question can be about. The dimensions do not overlap, and each is asked about once (the sub-area one
+# twice, because narrowing a field down to a sub-area takes a couple of questions), so the quiz never circles one theme.
 DEGREE_DIMENSIONS = {
-    "subfield": ("which part of the field attracts them most", 3),
-    "theory_vs_practice": ("understanding why things work, or making them work in practice", 1),
-    "maths_load": ("how much maths and abstraction they want in daily study and work", 1),
-    "building_vs_analysing": ("creating new things, or studying and interpreting what already exists", 1),
+    "subfield": ("which part of the field attracts them most", 2),
+    "theory_vs_practice": ("understanding why things work (theory, maths, abstraction), or making things work (hands-on, applied)", 1),
     "people_vs_things": ("working with people, or with systems, data or objects", 1),
     "alone_vs_team": ("working on their own, or in a team", 1),
     "research_vs_industry": ("an academic or research life, or working in a company", 1),
@@ -236,16 +234,21 @@ DEGREE_DIMENSIONS = {
     "workplace": ("where they picture themselves working: office, lab, outdoors, on the move", 1),
     "purpose": ("helping people directly, or discovering and inventing", 1),
     "risk_vs_stability": ("a secure, stable path, or a risky, ambitious one", 1),
+    "leading_vs_executing": ("leading and deciding, or carrying out and perfecting", 1),
 }
 
 
-def degree_question_prompt(field, remaining, history, language="English", rejected=(), allowed=None):
+def degree_question_prompt(field, remaining, history, language="English", rejected=(), allowed=None, covered=()):
     allowed = list(DEGREE_DIMENSIONS) if allowed is None else list(allowed)
     again = ""
     if rejected:
         again = "\nThese drafts were not accepted (a repeat of an earlier question or a dimension already used), so write something clearly different:\n" + "\n".join(
             f"- {q}" for q in rejected) + "\n"
     dimensions = "\n".join(f"- {d}: {DEGREE_DIMENSIONS[d][0]}" for d in allowed)
+    done = ""
+    if covered:
+        done = "\nThese themes are ALREADY COVERED. The new question must not touch any of them, not even in other words:\n" + "\n".join(
+            f"- {c}" for c in covered) + "\n"
     return f"""TASK: NEXT_QUESTION
 
 A student is exploring the field "{field}". These degrees are still possible:
@@ -253,7 +256,7 @@ A student is exploring the field "{field}". These degrees are still possible:
 
 Questions already asked, with answers:
 {history}
-
+{done}
 Write the NEXT question. First pick ONE dimension from this list (only these are still unused), then write a question about exactly that dimension:
 {dimensions}
 
@@ -261,7 +264,7 @@ The question must:
 - be about what the student enjoys, wants to do day to day, or how they like to work (never name a degree)
 - be easy to answer in a few words, ideally a choice between two things
 - help split the remaining degrees, so the answer rules some of them out
-- be clearly different from every earlier question, not a rephrase of one
+- be only about the chosen dimension, and clearly different from every earlier question, not a rephrase of one
 - be under 20 words
 - be written in {_in_language(language)} (the degree names above stay as they are, but never put one in the question)
 {again}
