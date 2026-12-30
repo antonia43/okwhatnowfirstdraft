@@ -164,7 +164,7 @@ Open the live app or your local address (http://localhost:8501), and choose "Con
 4. View the results: the answer, the sources line, follow-up buttons and, when asked, the map. Signed-in students can save grades, quiz results and universities, and open them later on the Saved page.
 5. To remove your data, use "Delete my account and data" on the Privacy page.
 
-**Screenshots** (the live app, as a guest):
+**Screenshots** (the live app):
 
 | Login | Chat |
 |---|---|
@@ -173,6 +173,10 @@ Open the live app or your local address (http://localhost:8501), and choose "Con
 | Chances for a program | Programs on the map |
 |---|---|
 | ![An answer with the cut-off, the student's chances (reach or safe) and the sources](docs/screenshots/3-chances.jpg) | ![The map opened from the Show on map button](docs/screenshots/4-map.jpg) |
+
+| Saved page (a signed-in student) | Degree quiz result |
+|---|---|
+| ![The Saved page with a career quiz result and a degree quiz result](docs/screenshots/5-saved.jpg) | ![The top 3 degrees from the degree quiz](docs/screenshots/6-degree-quiz-results.jpg) |
 
 ## Deployment
 
