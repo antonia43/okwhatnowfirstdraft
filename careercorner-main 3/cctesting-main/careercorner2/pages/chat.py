@@ -196,7 +196,7 @@ def _render_map(key, result, user_id):
                 fill_color=p["hex"], fill_opacity=0.95, tooltip=h.pin_label(p),
                 popup=folium.Popup(popup, max_width=300),
             ).add_to(fmap)
-        out = st_folium(fmap, width=700, height=420, returned_objects=["last_object_clicked_tooltip"],
+        out = st_folium(fmap, use_container_width=True, height=420, returned_objects=["last_object_clicked_tooltip"],
                         key=f"map_{key}")
         clicked = (out or {}).get("last_object_clicked_tooltip")
     else:
