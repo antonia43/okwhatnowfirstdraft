@@ -47,6 +47,8 @@ class FakeModel:
         self.eliminate = {}
         self.repeat_first = False
         self.first_question = None
+        self.first_dimension = None
+        self.dimension_override = None
 
     def generate_content(self, prompt, system_instruction=None, temperature=None, user_id=None, session_id=None, metadata=None, response_schema=None):
         kind = metadata["type"]
@@ -63,11 +65,14 @@ class FakeModel:
         if kind == "degree_quiz_question":
             self.questions = getattr(self, "questions", 0) + 1
             n = self.questions
+            listed = prompt.split("(only these are still unused), then write a question about exactly that dimension:\n")[1]
+            allowed = [l[2:].split(":")[0] for l in listed.split("\n\n")[0].split("\n")]
             if self.repeat_first and n == 2:
-                return json.dumps({"question": self.first_question})  # the model repeats itself once
+                return json.dumps({"dimension": self.first_dimension, "question": self.first_question})  # repeats itself once
             question = f"Would you rather {WORDS[n % 16]} or {WORDS[(n + 5) % 16]} or {WORDS[(n + 9) % 16]}?"
             self.first_question = self.first_question or question
-            return json.dumps({"question": question})
+            self.first_dimension = self.first_dimension or allowed[0]
+            return json.dumps({"dimension": self.dimension_override or allowed[0], "question": question})
         if kind == "degree_quiz_eliminate":
             answer = prompt.split("Student's answer:")[1].split("\n")[0].strip()
             return json.dumps({"eliminate": self.eliminate.get(answer, [])})
@@ -336,7 +341,7 @@ def test_a_rephrased_question_is_asked_for_again_once(env):
     first = call(env, "degree_quiz", {"field": "tech"})["question"]
     out = call(env, "degree_quiz", {"answer": "x"})
     assert out["question_number"] == 2 and out["question"] != first  # the repeat was thrown away
-    assert first in env.model.prompts["degree_quiz_question"] and "too close to earlier questions" in env.model.prompts["degree_quiz_question"]
+    assert first in env.model.prompts["degree_quiz_question"] and "were not accepted" in env.model.prompts["degree_quiz_question"]
     assert env.model.calls.count("degree_quiz_question") == 3  # first question, the repeat, the retry
 
 
@@ -382,3 +387,39 @@ def test_the_chat_prompt_tells_the_model_to_list_where_each_degree_is_taught():
     from config import prompts
     text = prompts.SYSTEM_PROMPT
     assert "offered_at" in text and "never from your own knowledge" in text
+
+
+def test_no_question_dimension_is_used_twice_in_a_full_quiz(env):
+    env.model.eliminate = {}
+    call(env, "degree_quiz", {"field": "tech"})
+    for i in range(14):
+        call(env, "degree_quiz", {"answer": f"a{i}"})
+    dims = [h["dimension"] for h in env.session["degree_quiz"]["history"]]
+    assert len(dims) == 14
+    for d, (_, limit) in prompts_dims().items():
+        assert dims.count(d) <= limit
+    assert dims.count("subfield") == 3 and len(set(dims)) == 12
+
+
+def prompts_dims():
+    from config import prompts
+    return prompts.DEGREE_DIMENSIONS
+
+
+def test_the_quiz_ends_rather_than_repeat_a_dimension(env):
+    env.model.dimension_override = "subfield"  # the model keeps asking about the sub-area
+    call(env, "degree_quiz", {"field": "tech"})
+    call(env, "degree_quiz", {"answer": "a"})
+    out = call(env, "degree_quiz", {"answer": "b"})
+    assert not out["done"]
+    out = call(env, "degree_quiz", {"answer": "c"})  # the 4th sub-area question is not allowed, and nothing else came back
+    assert out["done"] and out["questions_asked"] == 3 and len(out["top_degrees"]) == 3
+    assert env.model.calls.count("degree_quiz_question") == 3 + 3  # three questions, then three refused tries
+
+
+def test_a_used_dimension_is_not_offered_again_in_the_prompt(env):
+    call(env, "degree_quiz", {"field": "tech"})
+    for a in "abc":
+        call(env, "degree_quiz", {"answer": a})  # the sub-area dimension is now used up
+    listed = env.model.prompts["degree_quiz_question"].split("exactly that dimension:\n")[1].split("\n\n")[0]
+    assert "- subfield:" not in listed and "- theory_vs_practice:" in listed
