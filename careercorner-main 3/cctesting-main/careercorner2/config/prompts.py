@@ -86,7 +86,15 @@ def portuguese_grades_prompt(student_name="", row_number=0, school_year=""):
     """The prompt for reading a Portuguese document, with the student's name or row number when we know it."""
     name = (student_name or "").strip()
     row = int(row_number or 0)
-    if row > 0:
+    if row < 0:
+        place = "the LAST row" if row == -1 else f"row number {-row} counting from the bottom"
+        who = (f"\n\nThe student is in {place} of the list. Count from the bottom of the list of students, and count "
+               'EVERY row, also the ones with only "MT", "TR", "AM" or "-" (those are students too); ignore footers '
+               "such as totals, signatures or page numbers. Read each column of that row on the same horizontal line, "
+               'and do not mix it with the row above or below. For a list with columns "FJ, FI, CF, AL", use the CF '
+               'column (the final grade, 0-20); skip cells with "-", "MT", "TR" or "AM". Subject names come from the '
+               "column headings. If the row cannot be read with certainty, leave all lists of grades empty.")
+    elif row > 0:
         who = (f"\n\nThe student is in row number {row} of the list. Count the rows from the first row of grades "
                "under the column headings, from top to bottom, and count EVERY row, also the ones with only "
                '"MT", "TR", "AM" or "-" (those are students too). Use ONLY row number ' + str(row) + ". "
