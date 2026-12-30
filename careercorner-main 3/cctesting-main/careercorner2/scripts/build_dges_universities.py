@@ -131,43 +131,27 @@ def infer_type_from_name(name: str) -> str:
     return "Public"
 
 
+COORDINATES_CSV = Path(__file__).resolve().parent.parent / "data" / "institution_coordinates.csv"
+
+
 def add_coordinates(df: pd.DataFrame) -> pd.DataFrame:
-    """Adding GPS coordinates for major institutions"""
-    
-    # manual mapping for the main Portuguese universities
-    coords_map = {
-        "Universidade de Lisboa": (38.7485, -9.1604),
-        "Universidade do Porto": (41.1523, -8.6360),
-        "Universidade de Coimbra": (40.2070, -8.4240),
-        "Instituto Superior Técnico": (38.7369, -9.1395),
-        "Universidade Nova de Lisboa": (38.7376, -9.1545),
-        "ISCTE": (38.7482, -9.1484),
-        "Universidade do Minho": (41.5607, -8.3970),
-        "Universidade de Aveiro": (40.6306, -8.6590),
-        "Universidade de Évora": (38.5729, -7.9081),
-        "Universidade do Algarve": (37.0194, -7.9322),
-        "Instituto Politécnico de Lisboa": (38.7223, -9.1393),
-        "Instituto Politécnico do Porto": (41.1784, -8.6068),
-        "Instituto Politécnico de Coimbra": (40.2033, -8.4103),
-        "Instituto Politécnico de Leiria": (39.7436, -8.8070),
-        "Universidade Católica Portuguesa": (38.7304, -9.1563),
-        "Universidade da Beira Interior": (40.2773, -7.5060),
-        "Instituto Politécnico de Setúbal": (38.5244, -8.8882),
-        "Instituto Politécnico de Bragança": (41.8057, -6.7571),
-        "Instituto Politécnico de Viana do Castelo": (41.6938, -8.8341),
-    }
-    
-    df['lat'] = None
-    df['lon'] = None
-    
-    for inst, (lat, lon) in coords_map.items():
-        mask = df['institution_name'].str.contains(inst, case=False, na=False, regex=False)
-        df.loc[mask, 'lat'] = lat
-        df.loc[mask, 'lon'] = lon
-    
-    coords_count = df['lat'].notna().sum()
-    print(f"Coordinates added for {coords_count}/{len(df)} entries ({coords_count/len(df)*100:.1f}%)")
-    
+    """Add the map position of each institution from data/institution_coordinates.csv.
+
+    The table has one town-level position per institution name (not per building). The positions
+    were entered by hand and are not geocoded. An institution that is not in the table gets no
+    position and is listed below, so add it to the table and run this script again.
+    """
+    table = pd.read_csv(COORDINATES_CSV)
+    positions = dict(zip(table["institution_name"], zip(table["lat"], table["lon"])))
+
+    df = df.copy()
+    df["lat"] = df["institution_name"].map(lambda name: positions.get(name, (None, None))[0])
+    df["lon"] = df["institution_name"].map(lambda name: positions.get(name, (None, None))[1])
+
+    located = int(df["lat"].notna().sum())
+    print(f"Coordinates added for {located}/{len(df)} entries ({located / len(df) * 100:.1f}%)")
+    for name in sorted(set(df.loc[df["lat"].isna(), "institution_name"])):
+        print(f"  no position for: {name}")
     return df
 
 
