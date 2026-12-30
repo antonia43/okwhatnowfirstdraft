@@ -134,6 +134,27 @@ def sources_line(sources):
     return ("Source: " if len(parts) == 1 else "Sources: ") + " · ".join(parts)
 
 
+def functions_line(events):
+    """The caption under an answer that names the functions the assistant called, in order, once each.
+
+    Only names: no arguments and no results, because those can hold a student's grades or CV text.
+    A function that returned an error is marked, so what the line says matches what happened.
+    """
+    names, failed = [], set()
+    for event in events or []:
+        name = event.get("name")
+        if not name:
+            continue
+        if name not in names:
+            names.append(name)
+        if not event.get("ok"):
+            failed.add(name)
+    if not names:
+        return ""
+    shown = [f"`{n}`" + (" (failed)" if n in failed else "") for n in names]
+    return "Functions used: " + ", ".join(shown)
+
+
 def follow_up_buttons(events):
     """Buttons for the last answer: [(label, shown text, hidden detail)]. Only after a program check that was not safe."""
     for event in reversed(events or []):
