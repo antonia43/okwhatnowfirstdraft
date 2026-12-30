@@ -72,7 +72,7 @@ flowchart LR
 | | `find_safer_alternatives` | | Similar programs where the student is safe or on target |
 | Profile | `get_student_profile` / `update_student_profile` | update: yes | School year, track, interests, preferred regions |
 | Quizzes | `sector_quiz` / `save_sector_result` | save: yes | 10-question career discovery quiz |
-| | `degree_quiz` / `save_degree_results` | save: yes | Asks 3 to 15 adaptive questions about a named field (can end early after 3) and ends with the top 3 degrees, each with the universities that teach it and their last admitted grades from the DGES table |
+| | `degree_quiz` / `save_degree_results` | save: yes | Asks 3 to 15 adaptive questions about a named field (can end early after 3; no theme is asked twice) and ends with the top 3 degrees, each with the universities that teach it and their last admitted grades from the DGES table |
 | Degree text | `search_degree_info` | | Keyword (BM25) search over the stored university pages |
 | Resources | `get_exam_papers`, `get_scholarships`, `find_study_resources` | | Links to IAVE exam papers, scholarships, free study resources |
 
