@@ -231,7 +231,7 @@ okwhatnowfirstdraft/
 | Entry requirements per program (exams, weights, minimums, 2023 to 2025 cut-offs, candidates and places) | `data/dges_requirements_2026.csv` | 1,170 programs |
 | Degree descriptions copied from university pages | `data/degree_info.json` | 174 pages: ULisboa 92, NOVA FCT 22, UPorto 60 |
 
-All grades are stored on the 0-200 scale. School subject grades are 0-20. Map positions are town-level: a campus is shown at its town, not at the exact building.
+All grades are stored on the 0-200 scale. School subject grades are 0-20. Map positions are town-level: a campus is shown at its town, not at the exact building. They were entered by hand, one position per institution, in `data/institution_coordinates.csv` (no geocoding service was used), and every program has one. `scripts/build_dges_universities.py` reads that file, so rebuilding the table keeps the positions.
 
 ## How well does it work?
 
@@ -248,6 +248,7 @@ These are our own checks, not a formal benchmark.
 - Degree descriptions exist for ULisboa, NOVA FCT and UPorto only. The sites of Minho, Aveiro and Coimbra do not allow automated access.
 - A past cut-off does not guarantee next year's. The "what-if" figures are arithmetic on the latest cut-off, not predictions.
 - Replies take about 10 to 15 seconds because the model makes several calls in a row.
+- Map pins are approximate: one hand-entered town-level position per institution, not the exact building.
 - The model can make mistakes. The app tells students to check important details with DGES or the university.
 
 ## Privacy
