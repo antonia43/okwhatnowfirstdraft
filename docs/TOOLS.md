@@ -33,7 +33,9 @@ Two kinds of failure appear below:
 
 **Overwriting and deleting.** `save_grades` adds to or corrects what is saved, and its description tells the model to call it only after the student has confirmed the grades. `remove_saved_university` deletes one saved program without a confirmation step, because the student can save it again. `update_student_profile` with an empty string clears a field.
 
-**Retries.** Tool calls are not retried: every tool reads local files or the database, except `find_study_resources` (a web search). A failed call is returned to the model as `ok: false`, and the model tells the student and can try another way. Only the model calls are retried, once, on a temporary 500 or 503 error.
+**Retries.** Every model call is tried once more, after a short wait, on a temporary 500 or 503 error (`with_retry` in `services/gemini_client.py`). That covers the chat, the quizzes, reading a grades file and the web search of `find_study_resources`. All of these are safe to repeat because they change nothing. Tools that read local files or the database are not retried: a failed call is returned to the model as `ok: false`, and the model tells the student.
+
+**Database problems.** When saved data cannot be read, the tool fails with `Could not read the saved ... just now` instead of answering that nothing is saved. `search_universities` still answers, without the student's grade.
 
 **Deleting.** The only deletion a tool can do is `remove_saved_university`, which the student can undo by saving it again. Deleting the whole account is not a tool: it is the Privacy page, which asks the student to type DELETE first.
 
@@ -46,7 +48,7 @@ Works out the admission average (CIF) from grades. Uses the saved grades plus an
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `entries` | array | Optional. List of grades: school subjects 0-20, national exams 0-200 |
+| `entries` | array | Optional. List of grades, each with `name`, `grade` and `period` (`10th`, `11th`, `12th` or `exam`): school subjects 0-20, national exams 0-200. An entry with `year_average: true` is the overall average of that school year, for a student who does not give grades by subject |
 | `current_year` | string | `10th Grade`, `11th Grade`, `12th Grade (In Progress)` or `12th Grade (Completed)` |
 | `weights` | string | `standard` (65/35, default), `equal` (50/50), `exam_heavy` (40/60), `secondary_heavy` (70/30) |
 
@@ -74,12 +76,11 @@ Reads grades from a screenshot or PDF the student attached in this chat (with th
 | Parameter | Type | Notes |
 |---|---|---|
 | `student_name` | string | The student's name as they gave it. Needed when the file lists many students (a class list). Only the row of that student is read |
-
-A list of many students: the model is told to read only the row whose name contains the first and the last name given, and to return the name on that row (`matched_name`). The code checks it (`names_match` in `services/grade_tools.py`) and refuses another student's row. The row used is returned as `row_read`, so the student can see it. In an exam list the "Pontos" column (0-200) is used.
-
 | `row_number` | integer | For a list without names: the student's line, counted from the first line of grades (every line counts, also "MT", "TR", "AM") |
 | `school_year` | string | `10th`, `11th` or `12th`: the year the grades on the list belong to |
 | `file_number` | integer | Which attached file to read, from 1. Only needed when several files were attached: the agent calls the function once for each (`file_number` is returned then) |
+
+A list of many students: the model is told to read only the row whose name contains the first and the last name given, and to return the name on that row (`matched_name`). The code checks it (`names_match` in `services/grade_tools.py`) and refuses another student's row. The row used is returned as `row_read`, so the student can see it. In an exam list the "Pontos" column (0-200) is used.
 
 On a list without names the CF column (final grade) is read, and `row_read` is "line N". The student must check the grades shown, because counting lines on a photo can go wrong.
 
@@ -104,7 +105,7 @@ Compares the student's saved programs with their grade (safe, target or reach fo
 |---|---|---|
 | `grade_200` | number | Uses the saved admission average when omitted |
 
-Returns: one entry per saved program with its last-placed grade and chance.
+Returns: one entry per saved program with its last-placed grade and chance. With saved exam grades the chance uses each program's own exams and weights, as in the chat and on the map.
 Failures: error result `No grade known yet. Ask for the student's grades first.`
 
 ---
@@ -134,10 +135,10 @@ Failures: no match returns a `message` (`No programs found for ...`) and the lis
 | `institution_name` | string, **required** | As returned by `search_universities` |
 
 Returns: `{saved: true, program_name, institution_name}`, or `{saved: false, already_saved: true, ...}` when it is already in the list.
-Failures: guest; error result `That program was not found. Search again and use the exact course_code and institution_name.`
+Failures: guest; exception `RuntimeError: Could not save the university` when the database write fails; error result `That program was not found. Search again and use the exact course_code and institution_name.`
 
 ### `get_saved_universities`
-No parameters. Returns `{count, grade_used_200, universities: [...]}` with a chance colour when a grade is known.
+No parameters. Returns `{count, grade_used_200, universities: [...]}` with a chance when a grade is known, worked out with each program's own exams and weights when the exam grades allow it.
 
 ### `remove_saved_university` (saves)
 
@@ -173,7 +174,7 @@ When a program is a reach, finds similar programs (same DGES field or a similar 
 |---|---|---|
 | `course_code` | string, **required** | The program the student missed |
 | `institution_name` | string, **required** | |
-| `region` | string | Optional city or region to stay in |
+| `region` | string | Optional city or region to stay in, in Portuguese or English (`Lisboa` or `Lisbon`) |
 | `entries` | array | Grades given in the chat |
 | `limit` | integer | Default 6, maximum 12 |
 
@@ -276,8 +277,8 @@ No parameters. Returns `{scholarships}`: links to DGES, FCT and Erasmus+ aid.
 |---|---|---|
 | `subject` | string, **required** | For example `Python`, `Biology` |
 
-Searches the web for free courses, videos, practice sites and guides, and returns direct links (`services/tools.py`).
-Failures: an empty subject raises an exception that the dispatcher reports.
+Searches the web for free courses, videos, practice sites and guides, and returns `{answer, sources}` with direct links. The prompt is `study_resources_prompt` in `config/prompts.py`, and the search is Gemini with Google Search (`search_web` in `services/gemini_client.py`).
+Failures (exceptions): an empty subject, an empty answer, or a failed search.
 
 ---
 

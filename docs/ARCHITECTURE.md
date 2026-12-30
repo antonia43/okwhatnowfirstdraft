@@ -11,7 +11,7 @@ flowchart LR
     E <--> G[Gemini<br/>gemini-3.8-flash]
     E --> D[services/chat_functions.py<br/>call_function]
     D --> F[22 functions<br/>services/*_functions.py]
-    F --> Q[services/gemini_client.py<br/>transcripts and quizzes]
+    F --> Q[services/gemini_client.py<br/>transcripts, quizzes, web search]
     Q <--> G
     E --> C[config/<br/>models, prompts, schemas]
     Q --> C
@@ -27,9 +27,9 @@ flowchart LR
 |---|---|---|
 | Interface | `zapp.py`, `pages/` | Draw the screen and pass the student's message on. It builds no prompt and makes no decision about the answer |
 | Application logic | `services/chat_engine.py`, `services/chat_functions.py`, `services/*_functions.py` | Run the conversation loop, decide which function runs, enforce the rules (guests, user id), build prompts from `config/` |
-| AI access | `GeminiAdapter` in `services/chat_engine.py` (the agent, with function calling), `services/gemini_client.py` (transcripts, quizzes, structured output) | Talk to Gemini: send, retry, return text and token counts |
+| AI access | `GeminiAdapter` in `services/chat_engine.py` (the agent, with function calling), `services/gemini_client.py` (transcripts, quizzes, the web search for study resources, structured output, and `with_retry`, which both use) | Talk to Gemini: send, retry, return text and token counts |
 | Tools | `services/*_functions.py` over `utils/` | Read and change the data: DGES tables, grades, the database |
-| Configuration | `config/models.py`, `config/prompts.py`, `config/schemas.py` | Model names and temperatures, every prompt text, every answer shape. Changing the model means editing `CHAT_MODEL` or `GRADES_MODEL` in `config/models.py` |
+| Configuration | `config/models.py`, `config/prompts.py`, `config/schemas.py` | Model names and temperatures, every prompt text, every answer shape. Changing a model means editing one line in `config/models.py` (`CHAT_MODEL`, `GRADES_MODEL` or `SEARCH_MODEL`) |
 
 `services/chat_engine.py` never imports Streamlit, so the loop is tested with a fake model.
 
@@ -37,7 +37,7 @@ flowchart LR
 
 1. `pages/chat.py` receives the message (and an optional PNG, JPG or PDF of grades) and calls `chat_engine.run_turn`.
 2. `run_turn` builds the conversation: the earlier turns, the system prompt, and one extra line saying whether the student is a guest or signed in. For a signed-in student it also adds their saved profile, so the model does not need to ask for it.
-3. The model replies either with text or with one or more function calls. This repeats for at most 6 rounds (`MAX_ROUNDS` in `config/models.py`). Temperature is 0.4. If the model returns a temporary server error (500 or 503), the call is tried once more after a short wait. One shortcut: when a round is a single successful function call whose result has a `direct_reply` (the next question of a quiz), that text is shown as it is and the model is not called again, which saves one model call (about 9 seconds in the traces) per quiz question. Because the question is shown without the model rewording it, the quiz functions take a `language` argument and write the question in the student's language.
+3. The model replies either with text or with one or more function calls. This repeats for at most 6 rounds (`MAX_ROUNDS` in `config/models.py`). Temperature is 0.4. If the model returns a temporary server error (500 or 503), the call is tried once more after a short wait. If it still fails, up to two other Gemini Flash models are tried, and the trace shows the model that really answered. One shortcut: when a round is a single successful function call whose result has a `direct_reply` (the next question of a quiz), that text is shown as it is and the model is not called again, which saves one model call (about 9 seconds in the traces) per quiz question. Because the question is shown without the model rewording it, the quiz functions take a `language` argument and write the question in the student's language.
 4. Every function call goes through `chat_functions.call_function`, which:
    - always sets `user_id` itself. A `user_id` coming from the model is thrown away;
    - refuses functions that save anything when the user is a guest (their id starts with `guest-`);
@@ -86,11 +86,11 @@ All comparisons are on the 0-200 scale (`utils/grades.py`). The reference is the
 
 | File | Built how | Used by |
 |---|---|---|
-| `universities_2026_1f.csv`, `universities_2025_1f.csv` | DGES first-phase results (`scripts/build_dges_universities.py` downloads the DGES results file; the script is set to the 2025 file, and the 2026 table was saved as a CSV) | `utils/dges.py`, university and requirement functions |
+| `universities_2026_1f.csv`, `universities_2025_1f.csv` | DGES first-phase results (`scripts/build_dges_universities.py` builds the 2025 table from the DGES results file; the 2026 table is made by `_build_2026` in `utils/dges.py` and kept as a CSV) | `utils/dges.py`, university and requirement functions |
 | `dges_requirements_2026.csv` | Collected once from the DGES course pages for the 2026 applications | `utils/dges_requirements.py` |
 | `degree_info.json` | University pages, see below | `utils/degree_info.py` |
 
-The program table has one row per program: `course_code`, `institution_name`, `course_name`, `degree_type`, `placed`, `last_grade`, `last_grade_2025`, `region`, `type`, `lat`, `lon`. A program is identified by `course_code` plus `institution_name`. 99.5% of rows have a map position, and the position is town-level.
+The program table has one row per program: `course_code`, `institution_name`, `course_name`, `degree_type`, `placed`, `last_grade`, `last_grade_2025`, `region`, `type`, `lat`, `lon`. A program is identified by `course_code` plus `institution_name`. Every row has a map position, and the position is town-level.
 
 ### Degree descriptions
 
@@ -130,11 +130,13 @@ Text the student reads (the chat answers, the adaptive quiz questions) stays tex
 | `student_profile` | The profile the model reads at the start of each turn. Saved grades live here too (`grades_data`) |
 | `user_cvs`, `professional_reports` | Left over from the earlier professional version; not used by the chat |
 
+A read that fails raises `DatabaseReadError` and is never turned into an empty result: the student is told to try again, and nothing is saved on top of data that could not be read. Search still works without the saved grades.
+
 Every table except `users` has a `user_id` column. The id of a signed-in student is the lowercase email. Guests get a random `guest-xxxxxxxx` id, are never written to the database and cannot save.
 
 ## Login
 
-`zapp.py` shows a login window first: email and password (`services/authentication.py`), Sign in with Google (OAuth, `zapp.py`), or "Continue as guest". After login the sidebar has three pages: Chat, Saved, and Privacy.
+`zapp.py` shows a login window first: email and password (`services/authentication.py`), Sign in with Google (OAuth, `zapp.py`), or "Continue as guest". Passwords need at least 8 characters and are stored as werkzeug hashes. An account made with Google has no password, so the email form can never open it. After login the sidebar has three pages: Chat, Saved, and Privacy.
 
 ## Privacy and tracing
 
@@ -152,15 +154,15 @@ The app runs on Streamlit Community Cloud from the `main` branch and redeploys a
 
 ## Evaluation
 
-`data/eval_set.json` holds 30 questions with answers worked out from the DGES data and the checks that decide a pass (numbers that must appear, words that must not, functions that must or must not run). `python scripts/run_eval.py` runs them against the real model and prints a pass or fail for each. We re-run it after every change to a prompt or model. A first hand-run of these questions scored 28 of 30; the two misses were fixed in the system prompt.
+`data/eval_set.json` holds 30 questions with answers worked out from the DGES data and the checks that decide a pass (numbers that must appear, words that must not, functions that must or must not run). `python scripts/run_eval.py` runs them against the real model and prints a pass or fail for each. It is meant to be run again after every change to a prompt or model. A first hand-run of these questions scored 28 of 30; the two misses were fixed in the system prompt.
 
 ## Tests
 
-Offline pytest tests in `tests/` (about 120, none call Gemini or a university site), run from the `careercorner2` folder. They cover the grade maths, every function group, the chat engine with a fake model, the dispatcher's guest and argument rules, the tracing and the delete-my-data flow, the data files (map coverage, campus positions, UPorto links), and the degree-page collectors on saved pages. Nothing in the tests calls Gemini or a university site.
+Offline pytest tests in `tests/` (186), run from the `careercorner2` folder. They cover the grade maths, every function group, the chat engine with a fake model, the dispatcher's guest and argument rules, the tracing and the delete-my-data flow, the data files (map coverage, campus positions, UPorto links), and the degree-page collectors on saved pages, the account rules, the retries, and what happens when the database fails. Nothing in the tests calls Gemini or a university site.
 
 ## Known limits and loose ends
 
 - Reply time is dominated by sequential model calls: median 13.6 s on our test turns. Running independent function calls in parallel would be the next speed-up.
 - Map positions are per town, not per building.
-- The script that made the 2026 table and the requirements table is not in the repository.
-- Many files in `pages/`, `services/` and `utils/` are earlier versions that the app no longer imports (for example `student_resources_*`, `university_finder*`, `grades_analysis*`, `tools_*`, `student_tools*`, `zapp2.py`, `zapp_nvm.py`). They are due for deletion.
+- The script that made the requirements table is not in the repository. The 2026 results table can be rebuilt by `utils/dges.py` when the file is missing.
+- Email addresses typed at registration are not verified; Google sign-in verifies them.
