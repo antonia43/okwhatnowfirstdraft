@@ -3,30 +3,28 @@ import types
 
 import pytest
 
+from config import prompts
 from services import chat_functions as cf
-from services import profile_functions as pf
 from services import resource_functions as rf
 from utils.gemini_key import get_gemini_api_key
 
 
-class FakeTools:
-    def __init__(self, ok=True):
-        self.ok = ok
-        self.calls = []
+class FakeSearch:
+    def __init__(self):
+        self.ok = True
+        self.prompts = []
 
-    def _answer(self, name, *args):
-        self.calls.append((name, args))
+    def search_web(self, prompt, metadata=None):
+        self.prompts.append(prompt)
         if not self.ok:
-            return {"success": False, "error": "no key"}
-        return {"success": True, "answer": f"{name} {args}", "sources": [{"title": "T", "url": "https://x"}]}
-
-    def get_study_resources_web(self, *a): return self._answer("study", *a)
+            raise RuntimeError("no key")
+        return {"answer": "Try these", "sources": [{"title": "T", "url": "https://x"}]}
 
 
 @pytest.fixture
 def tools(monkeypatch):
-    fake = FakeTools()
-    monkeypatch.setattr(rf, "_tools", fake)
+    fake = FakeSearch()
+    monkeypatch.setattr(rf, "_model", fake)
     cf.load_all()
     return fake
 
@@ -41,11 +39,11 @@ def test_links_work_for_guests(tools):
         "DGES Scholarships", "FCT Research Grants", "Erasmus+ Mobility"]
 
 
-def test_searches_pass_the_old_arguments(tools):
-    assert call("find_study_resources", {"subject": " Python "})["result"]["answer"].startswith("study ('Python',)")
-    assert tools.calls[-1] == ("study", ("Python",))
+def test_the_search_uses_the_prompt_from_config(tools):
+    out = call("find_study_resources", {"subject": " Python "})["result"]
+    assert out == {"answer": "Try these", "sources": [{"title": "T", "url": "https://x"}]}
+    assert tools.prompts == [prompts.study_resources_prompt("Python")]
     assert not call("find_salaries", {"job_title": "Nurse"})["ok"]  # left out on purpose
-    assert call("find_study_resources", {"subject": "x"})["result"]["sources"][0]["url"] == "https://x"
 
 
 def test_empty_input_and_search_failure_are_explained(tools):

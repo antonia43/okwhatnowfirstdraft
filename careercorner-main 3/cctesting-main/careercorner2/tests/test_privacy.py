@@ -18,9 +18,9 @@ def _seed(uid, name):
                      (uid, name, uid, "x", "now"))
     database.save_university(uid, {"institution_name": "I", "program_name": "P", "location": "L"})
     database.save_student_profile(uid, {"year": 12})
-    database.save_quiz_result(uid, {"a": 1})
     with db.connect() as conn:
         conn.execute("INSERT INTO user_cvs (user_id, parsed_data) VALUES (?, ?)", (uid, "{}"))
+        conn.execute("INSERT INTO user_quizzes (user_id, quiz_data) VALUES (?, ?)", (uid, "{}"))
         conn.execute("INSERT INTO professional_reports (user_id, report_type, title, content) VALUES (?,?,?,?)",
                      (uid, "degree", "t", "c"))
     cid = database.create_conversation(uid, "hello")

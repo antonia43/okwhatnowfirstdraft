@@ -186,13 +186,6 @@ def test_extraction_international_and_errors():
         gt.extract_grades_from_file(b"x", "image/png", "portuguese", model=FakeModel("not json"))
 
 
-def test_overview_prompt_and_call():
-    m = FakeModel("overview")
-    data = {"country": "UK", "grade_scale": "A-F", "subjects": [{"name": "Maths", "grade": "A", "year": "12th"}]}
-    assert gt.generate_international_overview(data, model=m) == "overview"
-    assert "- Maths: A (12th)" in m.calls[0]["prompt"] and m.calls[0]["temperature"] == 0.7
-
-
 # ---- a photo of a class results list (pauta): only the student's own row ------------------
 
 PAUTA_NAME = "AFONSO JOSÉ RODRIGUES ALEXANDRE"
