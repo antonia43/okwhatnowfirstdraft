@@ -398,8 +398,19 @@ def apply_custom_css(
         border-color: {TEXT} rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.25) !important;
     }}
 
-    .stTabs [data-baseweb="tab"] {{
-        color: {TEXT_MUTED};
+    .stTabs [data-baseweb="tab"],
+    .stTabs [data-baseweb="tab"] p {{
+        color: {TEXT} !important;
+    }}
+
+    /* Saved page: the big number, its label and the grade tables were dark on the dark background */
+    [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p,
+    [data-testid="stMetricValue"], [data-testid="stMetricValue"] div {{
+        color: {TEXT} !important;
+    }}
+    [data-testid="stTable"] th, [data-testid="stTable"] td,
+    [data-testid="stTable"] th p, [data-testid="stTable"] td p {{
+        color: {TEXT} !important;
     }}
 
     .stTabs [aria-selected="true"] {{
