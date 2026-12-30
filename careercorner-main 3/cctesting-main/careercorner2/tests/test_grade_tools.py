@@ -285,6 +285,25 @@ def test_a_list_without_names_is_read_by_line_number():
     assert "EVERY row" in model.prompt and "CF column" in model.prompt
 
 
+def test_the_last_row_of_a_list_can_be_read_without_a_name():
+    from services import grade_functions as gf
+
+    out, model = _read(_pauta_answer("", 12), "")
+    original = gf.grade_tools.extract_grades_from_file
+
+    def fake(file_bytes, mime, student_type="portuguese", **kw):
+        return original(file_bytes, mime, student_type, model=model, **kw)
+
+    gf.grade_tools.extract_grades_from_file = fake
+    try:
+        out = gf.read_uploaded_grades("ana@example.com", {"upload": {"bytes": b"x", "mime": "image/jpeg"}}, "",
+                                      row_number=-1, school_year="12th")
+    finally:
+        gf.grade_tools.extract_grades_from_file = original
+    assert "error" not in out and out["row_read"] == "the last line" and out["entries"]
+    assert "LAST row" in model.prompt and "bottom" in model.prompt and '"12th"' in model.prompt
+
+
 def _read_files(answers, file_number):
     from services import grade_functions as gf
     seen, asked = [], []
