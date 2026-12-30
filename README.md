@@ -164,7 +164,15 @@ Open the live app or your local address (http://localhost:8501), and choose "Con
 4. View the results: the answer, the sources line, follow-up buttons and, when asked, the map. Signed-in students can save grades, quiz results and universities, and open them later on the Saved page.
 5. To remove your data, use "Delete my account and data" on the Privacy page.
 
-<!-- TODO: add screenshots or GIFs of the chat, the map and the quiz (the template recommends them) -->
+**Screenshots** (the live app, as a guest):
+
+| Login | Chat |
+|---|---|
+| ![Login screen with Google, email and guest options](docs/screenshots/1-login.jpg) | ![The chat page with the welcome message](docs/screenshots/2-chat.jpg) |
+
+| Chances for a program | Programs on the map |
+|---|---|
+| ![An answer with the cut-off, the student's chances (reach or safe) and the sources](docs/screenshots/3-chances.jpg) | ![The map opened from the Show on map button](docs/screenshots/4-map.jpg) |
 
 ## Deployment
 
@@ -247,7 +255,7 @@ The app tells students at login and in the chat that they are talking to an AI s
 - Data: DGES first-phase placement results and entrance requirements (dges.gov.pt); degree descriptions from the public pages of Universidade de Lisboa, NOVA FCT and Universidade do Porto, kept with their source links.
 - Libraries and services: Streamlit, Google Gemini through the `google-genai` SDK, Langfuse, Folium, Neon Postgres, and the others pinned in `pyproject.toml`.
 - Earlier version: the app grew from our own first draft, "Career Corner".
-- <!-- TODO: list any code taken from other projects (name, link, what we used). The guidelines require this. -->
+- No code was taken from other projects. The code is our own, apart from the libraries above.
 
 ## License
 
