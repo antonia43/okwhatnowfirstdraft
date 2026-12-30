@@ -272,22 +272,35 @@ def _too_similar(question, earlier):
     return False
 
 
+def _allowed_dimensions(state):
+    """The question dimensions not used up yet (each is asked once; the sub-area one up to 3 times)."""
+    used = [h.get("dimension") for h in state["history"]]
+    return [d for d, (_, limit) in prompts.DEGREE_DIMENSIONS.items() if used.count(d) < limit]
+
+
 def _next_degree_question(state, user_id):
-    """The next question. If it is a rephrase of an earlier one, ask the model once more, telling it so."""
+    """(question, dimension) for the next question, or None when no question is left that would not repeat.
+
+    The dimension must be one that is still unused, and the wording must not rephrase an earlier question. A draft
+    that breaks either rule is thrown away and the model is asked again (up to 3 tries in all)."""
+    allowed = _allowed_dimensions(state)
     earlier = [h["question"] for h in state["history"]]
     rejected = []
-    question = ""
-    for _ in range(2):
+    for attempt in range(3):
+        if not allowed:
+            return None
         data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state),
-                                                               state.get("language", "English"), rejected),
+                                                               state.get("language", "English"), rejected,
+                                                               allowed if attempt < 2 else allowed[:1]),
                                 prompts.JSON_SYSTEM, "degree_quiz_question", user_id, schema=schemas.DEGREE_QUESTION))
         question = str(data.get("question", "")).strip() if isinstance(data, dict) else ""
+        dimension = str(data.get("dimension", "")).strip() if isinstance(data, dict) else ""
         if not question:
             raise ValueError("No question came back")
-        if not _too_similar(question, earlier):
-            break
+        if dimension in (allowed if attempt < 2 else allowed[:1]) and not _too_similar(question, earlier):
+            return question, dimension
         rejected.append(question)
-    return question
+    return None
 
 
 def _eliminate(state, answer, user_id):
@@ -415,7 +428,7 @@ def degree_quiz(user_id, session, field=None, answer=None, restart=False, langua
         session["degree_quiz"] = state
         if len(candidates) <= DEGREE_RESULTS:
             return _degree_finish(state, session, user_id)
-        state["current"] = _next_degree_question(state, user_id)
+        state["current"], state["dimension"] = _next_degree_question(state, user_id)
         return _degree_question_result(state)
 
     if language:
@@ -427,12 +440,15 @@ def degree_quiz(user_id, session, field=None, answer=None, restart=False, langua
 
     answer = str(answer).strip()
     excluded = _eliminate(state, answer, user_id)
-    state["history"].append({"question": state["current"], "answer": answer})
+    state["history"].append({"question": state["current"], "answer": answer, "dimension": state.get("dimension")})
     asked = len(state["history"])
     if (len(state["remaining"]) <= DEGREE_RESULTS or asked >= DEGREE_MAX_QUESTIONS
             or (finish_now and asked >= DEGREE_MIN_TO_FINISH)):
         return _degree_finish(state, session, user_id, excluded)
-    state["current"] = _next_degree_question(state, user_id)
+    following = _next_degree_question(state, user_id)
+    if following is None:  # every way of asking is used up: end here rather than repeat a question
+        return _degree_finish(state, session, user_id, excluded)
+    state["current"], state["dimension"] = following
     result = _degree_question_result(state, excluded)
     result["direct_reply"] = state["current"]  # mid-quiz: the engine shows the question as it is, with no relay call
     return result
