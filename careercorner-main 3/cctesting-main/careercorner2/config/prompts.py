@@ -218,11 +218,34 @@ Return ONLY a JSON array with the degree names (copied exactly as written above)
 or are closely related to it. Include every real match, but no unrelated degrees."""
 
 
-def degree_question_prompt(field, remaining, history, language="English", rejected=()):
+# What a degree-quiz question can be about. Each one is asked about once (the sub-area one up to 3 times, because
+# narrowing a field down to a sub-area takes a few questions), so the quiz never circles one theme.
+DEGREE_DIMENSIONS = {
+    "subfield": ("which part of the field attracts them most", 3),
+    "theory_vs_practice": ("understanding why things work, or making them work in practice", 1),
+    "maths_load": ("how much maths and abstraction they want in daily study and work", 1),
+    "building_vs_analysing": ("creating new things, or studying and interpreting what already exists", 1),
+    "people_vs_things": ("working with people, or with systems, data or objects", 1),
+    "alone_vs_team": ("working on their own, or in a team", 1),
+    "research_vs_industry": ("an academic or research life, or working in a company", 1),
+    "application_area": ("which area they would want to apply the field to (health, business, environment, media, ...)", 1),
+    "specialise_vs_broad": ("going deep into one narrow topic, or keeping a wide range of options", 1),
+    "creative_vs_structured": ("open, creative problems, or clear rules and procedures", 1),
+    "big_picture_vs_detail": ("designing the big picture, or getting every detail right", 1),
+    "routine_vs_variety": ("a steady routine, or a different challenge every week", 1),
+    "workplace": ("where they picture themselves working: office, lab, outdoors, on the move", 1),
+    "purpose": ("helping people directly, or discovering and inventing", 1),
+    "risk_vs_stability": ("a secure, stable path, or a risky, ambitious one", 1),
+}
+
+
+def degree_question_prompt(field, remaining, history, language="English", rejected=(), allowed=None):
+    allowed = list(DEGREE_DIMENSIONS) if allowed is None else list(allowed)
     again = ""
     if rejected:
-        again = "\nThese drafts were too close to earlier questions, so write something clearly different:\n" + "\n".join(
+        again = "\nThese drafts were not accepted (a repeat of an earlier question or a dimension already used), so write something clearly different:\n" + "\n".join(
             f"- {q}" for q in rejected) + "\n"
+    dimensions = "\n".join(f"- {d}: {DEGREE_DIMENSIONS[d][0]}" for d in allowed)
     return f"""TASK: NEXT_QUESTION
 
 A student is exploring the field "{field}". These degrees are still possible:
@@ -231,18 +254,18 @@ A student is exploring the field "{field}". These degrees are still possible:
 Questions already asked, with answers:
 {history}
 
-Write the NEXT question. It must:
+Write the NEXT question. First pick ONE dimension from this list (only these are still unused), then write a question about exactly that dimension:
+{dimensions}
+
+The question must:
 - be about what the student enjoys, wants to do day to day, or how they like to work (never name a degree)
 - be easy to answer in a few words, ideally a choice between two things
-- split the remaining degrees as evenly as it can, so the answer rules some of them out
-- not repeat or rephrase an earlier question, and not return to a theme that was already covered, even in other words
-- if the degrees left are all alike, ask about a different side of the work instead (theory or practice, working alone or in a team,
-  research or industry, people or machines, building or analysing, ...)
+- help split the remaining degrees, so the answer rules some of them out
+- be clearly different from every earlier question, not a rephrase of one
 - be under 20 words
 - be written in {_in_language(language)} (the degree names above stay as they are, but never put one in the question)
-
 {again}
-Return ONLY JSON like {{"question": "..."}}"""
+Return ONLY JSON like {{"dimension": "<one name from the list>", "question": "..."}}"""
 
 
 def degree_eliminate_prompt(field, remaining, question, answer):

@@ -56,6 +56,6 @@ SECTOR_REPORT = _object({
 })
 
 DEGREE_CANDIDATES = _array(_STR)
-DEGREE_QUESTION = _object({"question": _STR})
+DEGREE_QUESTION = _object({"dimension": _STR, "question": _STR})
 DEGREE_ELIMINATE = _object({"eliminate": _array(_STR)})
 DEGREE_FINAL = _object({"top": _array(_object({"degree": _STR, "reason": _STR}))})
