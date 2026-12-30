@@ -72,3 +72,15 @@ def test_follow_up_buttons_only_when_not_safe():
     reach = {**base, "result": {"chance": "reach", "admission_grade_200": 140, "program_name": "P", "institution_name": "X"}}
     safe = {**base, "result": {"chance": "safe", "admission_grade_200": 190, "program_name": "P", "institution_name": "X"}}
     assert len(h.follow_up_buttons([reach])) == 2 and h.follow_up_buttons([safe]) == []
+
+
+def test_functions_line_names_the_functions_once_and_no_arguments():
+    events = [
+        {"name": "search_programs", "args": {"query": "my secret grades 18.2"}, "ok": True, "result": {}},
+        {"name": "search_programs", "args": {}, "ok": True, "result": {}},
+        {"name": "check_program_requirements", "args": {}, "ok": False, "error": "x"},
+    ]
+    line = h.functions_line(events)
+    assert line == "Functions used: `search_programs`, `check_program_requirements` (failed)"
+    assert "18.2" not in line
+    assert h.functions_line([]) == ""
