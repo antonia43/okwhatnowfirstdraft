@@ -379,6 +379,15 @@ def apply_custom_css(
         color: {TEXT} !important;
         -webkit-text-fill-color: {TEXT} !important;
     }}
+    /* An open or hovered expander header turned white, so its white title could not be read */
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] details[open] > summary,
+    [data-testid="stExpander"] summary:hover,
+    [data-testid="stExpander"] summary:focus,
+    [data-testid="stExpander"] summary:active {{
+        background: transparent !important;
+        background-color: transparent !important;
+    }}
     [data-testid="stExpander"] summary svg,
     [data-testid="stSpinner"] svg {{
         fill: {TEXT} !important;
