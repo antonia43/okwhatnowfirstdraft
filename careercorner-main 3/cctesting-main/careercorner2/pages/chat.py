@@ -8,6 +8,7 @@ import uuid
 import json
 import traceback
 import zlib
+from pathlib import Path
 
 import folium
 import streamlit as st
@@ -20,6 +21,12 @@ from styles import apply_chat_background
 from utils import database
 from utils.privacy import AI_NOTICE, LOGGING_NOTICE
 from utils.gemini_key import get_gemini_api_key
+
+# Pixel-art avatars next to the messages (made for this app, saved in data/).
+AVATARS = {
+    "assistant": str(Path(__file__).resolve().parent.parent / "data" / "avatar_assistant.png"),
+    "user": str(Path(__file__).resolve().parent.parent / "data" / "avatar_user.png"),
+}
 
 ADAPTER = None  # tests put a fake model here
 ACCEPTED_FILES = ["png", "jpg", "jpeg", "pdf"]
@@ -274,7 +281,7 @@ def _render_map(key, result, user_id):
 
 
 def _render_message(index, message, user_id, is_last=False):
-    with st.chat_message(message["role"]):
+    with st.chat_message(message["role"], avatar=AVATARS.get(message["role"])):
         if message.get("file"):
             st.caption(f"Attached: {message['file']}")
         st.markdown(message["content"])
@@ -375,11 +382,11 @@ def render_chat():
         file_names.append(upload.name)
 
     history = [{"role": m["role"], "content": m["content"]} for m in ss.chat_messages if not m.get("opening")]
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARS["user"]):
         if file_names:
             st.caption("Attached: " + ", ".join(file_names))
         st.markdown(prompt)
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
         with st.spinner("Thinking..."):
             try:
                 out = chat_engine.run_turn(_adapter(), history, send, user_id, ss.chat_session, images=images)
