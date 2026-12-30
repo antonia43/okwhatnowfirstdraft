@@ -273,7 +273,7 @@ def _too_similar(question, earlier):
 
 
 def _allowed_dimensions(state):
-    """The question dimensions not used up yet (each is asked once; the sub-area one up to 3 times)."""
+    """The question dimensions not used up yet (each is asked once; the sub-area one twice)."""
     used = [h.get("dimension") for h in state["history"]]
     return [d for d, (_, limit) in prompts.DEGREE_DIMENSIONS.items() if used.count(d) < limit]
 
@@ -285,13 +285,14 @@ def _next_degree_question(state, user_id):
     that breaks either rule is thrown away and the model is asked again (up to 3 tries in all)."""
     allowed = _allowed_dimensions(state)
     earlier = [h["question"] for h in state["history"]]
+    covered = [prompts.DEGREE_DIMENSIONS[h["dimension"]][0] for h in state["history"] if h.get("dimension") in prompts.DEGREE_DIMENSIONS]
     rejected = []
     for attempt in range(3):
         if not allowed:
             return None
         data = _parse_json(_ask(prompts.degree_question_prompt(state["field"], state["remaining"], _history(state),
                                                                state.get("language", "English"), rejected,
-                                                               allowed if attempt < 2 else allowed[:1]),
+                                                               allowed if attempt < 2 else allowed[:1], covered),
                                 prompts.JSON_SYSTEM, "degree_quiz_question", user_id, schema=schemas.DEGREE_QUESTION))
         question = str(data.get("question", "")).strip() if isinstance(data, dict) else ""
         dimension = str(data.get("dimension", "")).strip() if isinstance(data, dict) else ""
