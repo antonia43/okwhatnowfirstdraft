@@ -57,7 +57,7 @@ def _welcome_html():
     position: relative;
     display: inline-block;
     opacity: 0;
-    animation: welcome-show 0.01s steps(1) forwards;
+    animation: welcome-show 0.1s linear forwards;
     animation-delay: calc(var(--i) * {LETTER_SECONDS}s);
 }}
 .welcome-title .l::after {{
@@ -67,15 +67,15 @@ def _welcome_html():
     top: 0;
     color: #A855F7;
     opacity: 0;
-    animation: welcome-cursor {LETTER_SECONDS}s steps(1) forwards;
+    animation: welcome-cursor {LETTER_SECONDS}s linear forwards;
     animation-delay: calc(var(--i) * {LETTER_SECONDS}s);
 }}
 .welcome-title .l:last-child::after {{
     animation: welcome-blink 0.9s step-end infinite;
     animation-delay: calc(var(--i) * {LETTER_SECONDS}s);
 }}
-@keyframes welcome-show {{ to {{ opacity: 1; }} }}
-@keyframes welcome-cursor {{ from {{ opacity: 1; }} to {{ opacity: 0; }} }}
+@keyframes welcome-show {{ 0% {{ opacity: 0; }} 10% {{ opacity: 1; }} 100% {{ opacity: 1; }} }}
+@keyframes welcome-cursor {{ 0% {{ opacity: 1; }} 85% {{ opacity: 1; }} 100% {{ opacity: 0; }} }}
 @keyframes welcome-blink {{ 0% {{ opacity: 1; }} 50% {{ opacity: 0; }} }}
 @media (prefers-reduced-motion: reduce) {{
     .welcome-title .l {{ animation: none; opacity: 1; }}
