@@ -3,7 +3,7 @@
 - sector_quiz: 10 abstract, indirect questions that point to broad career sectors
   (for students who don't know their sector yet). Prompts are the Career Corner originals.
 - degree_quiz: for a student who names a field. Starts from the real DGES degree names,
-  and each answer rules some of them out until 3 are left (3 to 15 questions).
+  and each answer rules some of them out until 3 are left (3 to 12 questions).
 
 The chat asks each question and passes the student's answer back. Progress is kept in the
 chat's session scratch space, so guests can take the quizzes too. Saving needs a login.
@@ -221,7 +221,7 @@ def save_sector_result(user_id, session):
 # ---- degree quiz --------------------------------------------------------------
 
 DEGREE_MIN_QUESTIONS = 3
-DEGREE_MAX_QUESTIONS = 15
+DEGREE_MAX_QUESTIONS = 12  # the question themes run out after about 12, so a longer quiz would start to repeat
 DEGREE_RESULTS = 3
 DEGREE_MIN_TO_FINISH = 3  # "finish now" works once this many questions are answered
 WHERE_TAUGHT_MAX = 8  # universities listed per degree in the result
@@ -399,7 +399,7 @@ def _degree_finish(state, session, user_id, excluded=None):
 
 @chat_function(
     "degree_quiz",
-    "Run the degree quiz for a field the student names (e.g. 'computer science'). It asks 3 to 15 questions, "
+    "Run the degree quiz for a field the student names (e.g. 'computer science'). It asks 3 to 12 questions, "
     "each answer rules out some degrees offered in Portugal, and it ends with the 3 best-fitting degrees. "
     "Call with field to start, then once per answer with ONLY the answer (leave field out). Always pass language (the language the student writes in). Ask each question exactly as returned. "
     "If the student wants to stop early, call with finish_now=true (works after 3 answers).",
