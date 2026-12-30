@@ -99,3 +99,17 @@ def test_chances_without_a_grade_gives_the_range(db, monkeypatch):
 def test_duplicate_names_are_refused():
     with pytest.raises(ValueError):
         cf.chat_function("get_saved_grades", "again")(lambda user_id: None)
+
+
+def test_a_year_average_is_saved_and_read_back(db):
+    entries = [
+        {"name": "Português", "grade": 18, "period": "12th"},
+        {"name": "Average of the year", "grade": 13, "period": "10th", "year_average": True},
+        {"name": "Average of the year", "grade": 14, "period": "11th", "year_average": True},
+    ]
+    saved = cf.call_function("save_grades", {"entries": entries}, "ana@x.com")
+    assert saved["ok"] and saved["result"]["saved"]
+    got = cf.call_function("get_saved_grades", {}, "ana@x.com")["result"]
+    assert got["grades_data"]["grades"]["year_averages"] == {"10th": 13.0, "11th": 14.0}
+    assert got["grades_data"]["grades"]["12th"] == {"Português": 18.0}
+    assert got["secondary_average_20"] == round((18 + 13 + 14) / 3, 2)

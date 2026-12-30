@@ -337,3 +337,32 @@ def test_several_files_can_be_read_one_by_one():
 def test_a_file_number_that_does_not_exist_is_refused():
     out, seen = _read_files([], 3)
     assert "2 attached file" in out["error"] and not seen
+
+
+def test_a_year_average_without_subjects_is_saved_and_counted():
+    from services import grade_functions as gf
+    from utils.grades import calculate_cif, merge_grades_data
+
+    twelfth = [{"name": s, "grade": 16, "period": "12th"} for s in ("A", "B", "C", "D", "E")]
+    years = [
+        {"name": "Average of the year", "grade": 13, "period": "10th", "year_average": True},
+        {"name": "Average of the year", "grade": 14, "period": "11th", "year_average": True},
+    ]
+    data = gf.entries_to_grades_data(twelfth + years)
+    assert data["grades"]["year_averages"] == {"10th": 13.0, "11th": 14.0}
+    assert data["grades"]["10th"] == {}  # not stored as a subject
+    cif = calculate_cif(data)
+    # 5 subjects at 16, plus each year average counted as 5 subjects: (80 + 65 + 70) / 15
+    assert cif["secondary_average_20"] == round(215 / 15, 2)
+    # saved grades keep the year averages when more grades are merged in later
+    merged = merge_grades_data(data, gf.entries_to_grades_data([{"name": "F", "grade": 18, "period": "12th"}]))
+    assert merged["grades"]["year_averages"] == {"10th": 13.0, "11th": 14.0}
+
+
+def test_year_averages_alone_are_a_plain_mean_and_subjects_win_over_them():
+    from utils.grades import calculate_cif
+
+    only = {"grades": {"year_averages": {"10th": 13, "11th": 14}}}
+    assert calculate_cif(only)["secondary_average_20"] == 13.5
+    both = {"grades": {"10th": {"M": 10}, "year_averages": {"10th": 18}}}
+    assert calculate_cif(both)["secondary_average_20"] == 10.0
