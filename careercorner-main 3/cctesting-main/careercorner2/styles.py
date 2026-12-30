@@ -360,6 +360,7 @@ def apply_custom_css(
         background-color: rgba(255, 255, 255, 0.05);
         border: 1px solid rgba(168, 85, 247, 0.25);
         border-radius: 16px;
+        padding-right: 1.75rem !important;  /* buttons and bars no longer touch the right edge */
     }}
 
     /* Expanders, tabs, alerts */
