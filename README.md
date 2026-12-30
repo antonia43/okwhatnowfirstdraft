@@ -59,7 +59,7 @@ flowchart LR
     E <--> G[Gemini<br/>gemini-3.8-flash]
     E --> D[services/chat_functions.py<br/>call_function]
     D --> F[22 functions<br/>services/*_functions.py]
-    F --> Q[services/gemini_client.py<br/>transcripts and quizzes]
+    F --> Q[services/gemini_client.py<br/>transcripts, quizzes, web search]
     Q <--> G
     E --> C[config/<br/>models, prompts, schemas]
     Q --> C
@@ -141,11 +141,11 @@ uv run streamlit run zapp.py      # or: streamlit run zapp.py
 
 5. Run the tests (from the same folder, no key needed):
 ```bash
-python -m pytest -q
-python scripts/run_eval.py        # the 30-question evaluation set, against the real model (needs the key)
+uv run python -m pytest -q       # with pip: pip install pytest, then python -m pytest -q
+uv run python scripts/run_eval.py      # the 30-question evaluation set, against the real model (needs the key)
 ```
 
-All dependencies are pinned to exact versions in `pyproject.toml`, `uv.lock` and `requirements.txt`.
+All dependencies are pinned to exact versions: the direct ones in `pyproject.toml`, and every package in `uv.lock` and `requirements.txt`.
 
 ## Usage
 
@@ -161,7 +161,7 @@ Open the live app or your local address (http://localhost:8501), and choose "Con
    - "Show me Informática in Lisbon"
    - "What is Geologia about?"
    - "I'd like to do the degree quiz"
-4. View the results: the answer, the sources line, follow-up buttons and, when asked, the map. Signed-in students can save grades, quiz results and universities, and open them later on the Saved page.
+4. View the results: the answer, the sources line, a "Functions used" line that names the functions the assistant called, follow-up buttons and, when asked, the map. Signed-in students can save grades, quiz results and universities, and open them later on the Saved page.
 5. To remove your data, use "Delete my account and data" on the Privacy page.
 
 **Screenshots** (the live app):
@@ -204,7 +204,7 @@ okwhatnowfirstdraft/
     │   ├── chat_engine.py        #   the model loop (run_turn) and GeminiAdapter
     │   ├── chat_functions.py     #   the function registry and dispatcher
     │   ├── *_functions.py        #   the 22 function-calling tools
-    │   ├── gemini_client.py      #   transcripts, quizzes, structured output
+    │   ├── gemini_client.py      #   transcripts, quizzes, web search, structured output, retries
     │   ├── authentication.py     #   email and Google sign-in
     │   └── tracing.py            #   Langfuse
     ├── config/                   # models.py, prompts.py, schemas.py
@@ -227,7 +227,7 @@ okwhatnowfirstdraft/
 | Data | Where | Size |
 |---|---|---|
 | DGES 2026 first-phase results (programs, last-placed grade, places filled, region, map position) | `data/universities_2026_1f.csv` | 1,170 programs, 171 institutions |
-| The same for 2025 (used for trends) | `data/universities_2025_1f.csv` | 1,170 programs |
+| The same for 2025 (used for trends) | `data/universities_2025_1f.csv` | 1,132 programs |
 | Entry requirements per program (exams, weights, minimums, 2023 to 2025 cut-offs, candidates and places) | `data/dges_requirements_2026.csv` | 1,170 programs |
 | Degree descriptions copied from university pages | `data/degree_info.json` | 174 pages: ULisboa 92, NOVA FCT 22, UPorto 60 |
 
@@ -249,6 +249,7 @@ These are our own checks, not a formal benchmark.
 - A past cut-off does not guarantee next year's. The "what-if" figures are arithmetic on the latest cut-off, not predictions.
 - Replies take about 10 to 15 seconds because the model makes several calls in a row.
 - Map pins are approximate: one hand-entered town-level position per institution, not the exact building.
+- We do not send a confirmation email at registration, so an email address typed there is not verified. Google sign-in verifies it.
 - The model can make mistakes. The app tells students to check important details with DGES or the university.
 
 ## Privacy
@@ -264,4 +265,4 @@ The app tells students at login and in the chat that they are talking to an AI s
 
 ## License
 
-No license has been chosen. This is a university capstone project, shared for assessment.
+MIT, see `careercorner-main 3/cctesting-main/LICENSE`. This is a university capstone project, shared for assessment.

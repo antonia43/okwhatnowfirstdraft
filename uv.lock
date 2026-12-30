@@ -309,15 +309,6 @@ wheels = [
 ]
 
 [[package]]
-name = "docx2txt"
-version = "0.10"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/17/a4/ee7583bec354aaf5225cf287727ea62f88440eb09f8e2075c24d53359826/docx2txt-0.10.tar.gz", hash = "sha256:410cc053bd8629a70c22e931ffda9dbada0c2fcfce4c58c394408a995eb3f60d", size = 3967, upload-time = "2026-12-12T21:17:27.832Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/3f/f0/7699bb6fbec3c6a8338c1bb3892d7fbb83387a882686e2e7cac7f64c19e3/docx2txt-0.10-py3-none-any.whl", hash = "sha256:d164645f477a6f32e45fac6b700d316a9d31d5e3e63392b8b0589c0db6206eb9", size = 4626, upload-time = "2026-12-12T21:17:27.033Z" },
-]
-
-[[package]]
 name = "folium"
 version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -675,15 +666,12 @@ version = "1.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "beautifulsoup4" },
-    { name = "docx2txt" },
     { name = "folium" },
     { name = "google-genai" },
     { name = "langfuse" },
     { name = "pandas" },
     { name = "psycopg", extra = ["binary"] },
-    { name = "pypdf2" },
     { name = "python-dotenv" },
-    { name = "reportlab" },
     { name = "requests" },
     { name = "streamlit" },
     { name = "streamlit-folium" },
@@ -698,25 +686,22 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "beautifulsoup4" },
-    { name = "docx2txt" },
-    { name = "folium" },
+    { name = "beautifulsoup4", specifier = "==4.15.0" },
+    { name = "folium", specifier = "==1.0.0" },
     { name = "google-genai", specifier = "==1.41.0" },
-    { name = "langfuse" },
-    { name = "pandas" },
-    { name = "psycopg", extras = ["binary"] },
-    { name = "pypdf2" },
-    { name = "python-dotenv" },
-    { name = "reportlab" },
-    { name = "requests" },
-    { name = "streamlit" },
-    { name = "streamlit-folium" },
-    { name = "werkzeug" },
-    { name = "xlrd" },
+    { name = "langfuse", specifier = "==5.3.0" },
+    { name = "pandas", specifier = "==3.1.2" },
+    { name = "psycopg", extras = ["binary"], specifier = "==3.3.10" },
+    { name = "python-dotenv", specifier = "==1.2.4" },
+    { name = "requests", specifier = "==2.34.2" },
+    { name = "streamlit", specifier = "==1.68.0" },
+    { name = "streamlit-folium", specifier = "==0.28.1" },
+    { name = "werkzeug", specifier = "==3.1.9" },
+    { name = "xlrd", specifier = "==2.0.2" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest" }]
+dev = [{ name = "pytest", specifier = "==9.2.0" }]
 
 [[package]]
 name = "opentelemetry-api"
@@ -1181,15 +1166,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pypdf2"
-version = "3.0.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9f/bb/18dc3062d37db6c491392007dfd1a7f524bb95886eb956569ac38a23a784/PyPDF2-3.0.1.tar.gz", hash = "sha256:a74408f69ba6271f71b9352ef4ed03dc53a31aa404d29b5d31f53bfecfee1440", size = 227419, upload-time = "2022-12-31T10:36:13.13Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8e/5e/c86a5643653825d3c913719e788e41386bee415c2b87b4f955432f2de6b2/pypdf2-3.0.1-py3-none-any.whl", hash = "sha256:d16e4205cfee272fbdc0568b68d82be796540b1537508cef59388f839c191928", size = 232572, upload-time = "2022-12-31T10:36:10.327Z" },
-]
-
-[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1247,19 +1223,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl", hash = "sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231", size = 26766, upload-time = "2025-10-13T15:30:47.625Z" },
-]
-
-[[package]]
-name = "reportlab"
-version = "5.1.3"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "charset-normalizer" },
-    { name = "pillow" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c0/03/60e7eff172e60f468638dc1c025e379dcca36c045ba2f12ad75b6a5fe410/reportlab-5.1.3.tar.gz", hash = "sha256:8e6a2d0fb4841072f214a147dcc4ea639e8e276f34e9742fbd1028495bd7aa6a", size = 3789869, upload-time = "2026-12-01T09:55:11.19Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a7/83/2aad21e8b33e2a3e04e20cf2b3d59bbd5951fce9e35a7818618f0b0a65ae/reportlab-5.1.3-py3-none-any.whl", hash = "sha256:1e2f6879aa1c62c329620f2658204a2bf48dd4203d03d2b221b43aa466deb372", size = 2017595, upload-time = "2026-12-01T09:55:08.624Z" },
 ]
 
 [[package]]
