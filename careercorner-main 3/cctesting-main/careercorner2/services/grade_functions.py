@@ -28,6 +28,10 @@ ENTRIES = {
             "grade": {"type": "number", "description": "0-20 for school subjects, 0-200 for exams"},
             "period": {"type": "string", "enum": list(PERIODS),
                        "description": "'10th', '11th', '12th' for school grades, 'exam' for a national exam"},
+            "year_average": {"type": "boolean",
+                             "description": "true when the student only gives the overall average of that school "
+                                            "year, not by subject (name it e.g. 'Average of the year'; period "
+                                            "'10th', '11th' or '12th'). Leave out for a subject or an exam."},
         },
         "required": ["name", "grade", "period"],
     },
@@ -58,6 +62,11 @@ def entries_to_grades_data(entries, current_year=None, track=None):
         scale = SCALE_200 if period == "exam" else SCALE_20
         if not 0 <= grade <= scale:
             raise ValueError(f"{name}: {grade:g} is outside the 0-{scale} scale for {period} grades.")
+        if entry.get("year_average"):
+            if period == "exam":
+                raise ValueError("A year average needs a school year: '10th', '11th' or '12th'.")
+            data["grades"].setdefault("year_averages", {})[period] = grade
+            continue
         data["grades"]["exams" if period == "exam" else period][name] = grade
     return data
 
