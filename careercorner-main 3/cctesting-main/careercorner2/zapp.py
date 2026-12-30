@@ -1,11 +1,9 @@
 import os
 from pathlib import Path
-import sqlite3
-import pandas as pd
 import requests
 import streamlit as st
 from dotenv import load_dotenv
-from services.authentication import init_db, login_ui, register_ui, google_login_button, get_redirect_uri, DB_PATH
+from services.authentication import login_ui, register_ui, google_login_button, get_redirect_uri
 from services.langfuse_helper import get_user_id
 from pages.chat import render_chat, start_new_chat
 from pages.saved import render_saved
@@ -13,7 +11,6 @@ from pages.privacy import render_privacy
 from utils.privacy import AI_NOTICE, LOGGING_NOTICE
 from styles import apply_custom_css
 from utils.database import init_database
-import traceback
 import warnings
 warnings.filterwarnings("ignore", message=".*Session State.*|.*widget with key.*")
 
@@ -39,33 +36,12 @@ st.markdown(
 apply_custom_css()
 load_dotenv()
 
-if "reports" not in st.session_state:
-    st.session_state.reports = {
-        "degree": [],
-        "career_quiz": [],
-        "grades": [],
-    }
-
 BASE_DIR = Path(__file__).parent
-DATA_PATH = BASE_DIR / "data" / "universities_2025_1f.csv"
 
-@st.cache_resource
-def load_dges_df():
-    if DATA_PATH.exists():
-        return pd.read_csv(DATA_PATH)
-    return pd.DataFrame()
-
-if "universities_df" not in st.session_state:
-    st.session_state["universities_df"] = load_dges_df()
-
-if st.session_state["universities_df"].empty and not DATA_PATH.exists():
-    st.error("DGES data not found")
-
-conn = init_db()
 
 @st.cache_resource
 def _prepare_database():
-    init_database()  # creates the tables the chat, saved items and profile use
+    init_database()  # creates the tables once per server start, not on every click
     return True
 
 
@@ -103,17 +79,19 @@ if "code" in query_params and not st.session_state.get("logged_in", False):
             "grant_type": "authorization_code",
         }
 
-        token_resp = requests.post(token_url, data=token_data)
+        token_resp = requests.post(token_url, data=token_data, timeout=15)
         token_json = token_resp.json()
 
         if "access_token" in token_json:
             access_token = token_json["access_token"]
             userinfo_url = "https://www.googleapis.com/oauth2/v2/userinfo"
             headers = {"Authorization": f"Bearer {access_token}"}
-            userinfo_resp = requests.get(userinfo_url, headers=headers)
+            userinfo_resp = requests.get(userinfo_url, headers=headers, timeout=15)
             user_data = userinfo_resp.json()
 
             email = user_data.get("email", "").strip().lower()
+            if not email:
+                raise ValueError("Google did not return an email address")
             username = email  # one id per student: the lowercase email, same as local login
             display_name = user_data.get("name", "Unknown User")
             
@@ -123,7 +101,7 @@ if "code" in query_params and not st.session_state.get("logged_in", False):
             with connect() as conn:
                 existing_user = get_user_by_username(conn, email)
                 if not existing_user:
-                    create_user(conn, username, display_name, email, "google_oauth_placeholder")
+                    create_user(conn, username, display_name, email, password=None)
 
             st.session_state.logged_in = True
             st.session_state.user = {

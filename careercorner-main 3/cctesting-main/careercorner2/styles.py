@@ -126,6 +126,15 @@ def apply_custom_css(
         z-index: 1;
     }}
 
+    /* "Logged in as ...": white on a purple tint instead of pale text on pale green */
+    section[data-testid="stSidebar"] [data-testid="stAlertContainer"] {{
+        background: rgba(168, 85, 247, 0.28) !important;
+        border: 1px solid rgba(168, 85, 247, 0.6);
+    }}
+    section[data-testid="stSidebar"] [data-testid="stAlertContainer"] p {{
+        color: {TEXT} !important;
+    }}
+
     section[data-testid="stSidebar"] .stRadio > label {{
         color: {TEXT} !important;
         font-size: 1.1rem;
