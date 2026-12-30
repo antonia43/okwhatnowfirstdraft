@@ -240,7 +240,7 @@ These are our own checks, not a formal benchmark.
 - **Evaluation set: 30 questions with answers worked out from the DGES data** (`data/eval_set.json`, scored by `scripts/run_eval.py`). Run by hand before the script existed: 28 of 30 correct on the first run. The two misses (a Portuguese answer to an English question and a wrongly labelled year) were fixed and now pass.
 - **Degree descriptions:** 15 randomly chosen stored pages were compared with the live university pages: 15 of 15 matched.
 - **Reply time:** median 13.6 s over 22 test turns (Langfuse). Quiz questions after the first come back in under 10 s.
-- **Real students:** <!-- TODO: add the results of the student tests here -->
+- **Real students:** five secondary-school students (one in 11th grade, four in 12th grade) tried the app. Everything they tried worked. This is a small group, so it shows that the app is usable, not how accurate it is.
 
 ## Limits
 
