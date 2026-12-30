@@ -398,7 +398,7 @@ def test_no_question_dimension_is_used_twice_in_a_full_quiz(env):
     assert len(dims) == 14
     for d, (_, limit) in prompts_dims().items():
         assert dims.count(d) <= limit
-    assert dims.count("subfield") == 3 and len(set(dims)) == 12
+    assert dims.count("subfield") == 2 and len(set(dims)) == 13
 
 
 def prompts_dims():
@@ -410,11 +410,9 @@ def test_the_quiz_ends_rather_than_repeat_a_dimension(env):
     env.model.dimension_override = "subfield"  # the model keeps asking about the sub-area
     call(env, "degree_quiz", {"field": "tech"})
     call(env, "degree_quiz", {"answer": "a"})
-    out = call(env, "degree_quiz", {"answer": "b"})
-    assert not out["done"]
-    out = call(env, "degree_quiz", {"answer": "c"})  # the 4th sub-area question is not allowed, and nothing else came back
-    assert out["done"] and out["questions_asked"] == 3 and len(out["top_degrees"]) == 3
-    assert env.model.calls.count("degree_quiz_question") == 3 + 3  # three questions, then three refused tries
+    out = call(env, "degree_quiz", {"answer": "b"})  # a third sub-area question is not allowed, and nothing else came back
+    assert out["done"] and out["questions_asked"] == 2 and len(out["top_degrees"]) == 3
+    assert env.model.calls.count("degree_quiz_question") == 2 + 3  # two questions, then three refused tries
 
 
 def test_a_used_dimension_is_not_offered_again_in_the_prompt(env):
@@ -422,4 +420,13 @@ def test_a_used_dimension_is_not_offered_again_in_the_prompt(env):
     for a in "abc":
         call(env, "degree_quiz", {"answer": a})  # the sub-area dimension is now used up
     listed = env.model.prompts["degree_quiz_question"].split("exactly that dimension:\n")[1].split("\n\n")[0]
-    assert "- subfield:" not in listed and "- theory_vs_practice:" in listed
+    assert "- subfield:" not in listed and "- theory_vs_practice:" not in listed and "- people_vs_things:" in listed
+
+
+def test_the_prompt_lists_the_themes_already_covered(env):
+    call(env, "degree_quiz", {"field": "tech"})
+    call(env, "degree_quiz", {"answer": "a"})
+    call(env, "degree_quiz", {"answer": "b"})
+    prompt = env.model.prompts["degree_quiz_question"]
+    assert "ALREADY COVERED" in prompt and "which part of the field attracts them most" in prompt
+    assert "understanding why things work" not in prompt.split("ALREADY COVERED")[1].split("Write the NEXT")[0]
