@@ -75,6 +75,10 @@ def _grades(user_id):
         if subjects:
             st.markdown(f"**{label}**")
             st.table({"Subject": list(subjects), "Grade": [f"{g:g}" for g in subjects.values()]})
+    year_averages = (result.get("grades_data", {}).get("grades", {}) or {}).get("year_averages") or {}
+    if year_averages:
+        st.markdown("**Year averages (no subject grades)**")
+        st.table({"Year": [f"{y} grade" for y in year_averages], "Average": [f"{g:g}" for g in year_averages.values()]})
 
 
 def _chats(user_id):
