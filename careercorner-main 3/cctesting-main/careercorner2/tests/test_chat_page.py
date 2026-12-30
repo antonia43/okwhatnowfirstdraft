@@ -16,3 +16,12 @@ def test_chat_text_box_has_no_border_so_the_send_button_stays_beside_it():
     source = open(styles.__file__, encoding="utf-8").read()
     rules = re.findall(r'\[data-testid="stChatInput"\] textarea \{\{(.*?)\}\}', source, flags=re.S)
     assert any("border: none" in rule for rule in rules)
+
+
+def test_the_chat_avatar_images_exist():
+    from pathlib import Path
+
+    from pages import chat
+
+    for role in ("assistant", "user"):
+        assert Path(chat.AVATARS[role]).is_file(), f"missing avatar image for {role}"
