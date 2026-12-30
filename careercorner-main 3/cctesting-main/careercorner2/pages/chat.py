@@ -30,6 +30,39 @@ LEGEND = "Pin colours: green = safe, yellow = target, red = reach, grey = no gra
 
 # ---- state ---------------------------------------------------------------------
 
+# The welcome title: a pixel font that types itself once, then keeps a blinking cursor. The width is
+# in "ch" (the font is monospace) so each step of the animation reveals exactly one letter.
+WELCOME_TITLE = "Welcome to Okay, now what?"
+WELCOME_HTML = f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+.welcome-title {{
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(0.8rem, 2.1vw, 1.5rem);
+    color: #FFFFFF;
+    line-height: 1.6;
+    margin: 0.25rem 0 1rem 0;
+}}
+.welcome-title span {{
+    display: inline-block;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: bottom;
+    max-width: 100%;
+    width: {len(WELCOME_TITLE)}ch;
+    border-right: 0.5ch solid #A855F7;
+    animation: welcome-typing 2.4s steps({len(WELCOME_TITLE)}, end) 1, welcome-caret 0.8s step-end infinite;
+}}
+@keyframes welcome-typing {{ from {{ width: 0; }} to {{ width: {len(WELCOME_TITLE)}ch; }} }}
+@keyframes welcome-caret {{ 50% {{ border-color: transparent; }} }}
+@media (prefers-reduced-motion: reduce) {{
+    .welcome-title span {{ animation: none; border-right-color: transparent; }}
+}}
+</style>
+<div class="welcome-title" role="heading" aria-level="1"><span>{WELCOME_TITLE}</span></div>
+"""
+
+
 def start_new_chat():
     """Forget the current conversation and begin a fresh one."""
     for key in ("chat_messages", "chat_session", "conversation_id", "chat_tag", "chat_first", "saved_pins"):
@@ -282,6 +315,7 @@ def render_chat():
     if pending is not None and not guest:
         open_conversation(pending, user_id)
 
+    st.markdown(WELCOME_HTML, unsafe_allow_html=True)
     st.caption(AI_NOTICE + " " + LOGGING_NOTICE + " See the Privacy page.")
     if guest:
         st.caption("You're chatting as a guest. Log in or register to save your results and chats.")
