@@ -6,6 +6,8 @@ from services import chat_helpers as h
 from services.langfuse_helper import get_user_id
 from utils import database
 
+LOAD_ERROR = "Your saved items could not be loaded just now. Nothing is lost. Please try again in a moment."
+
 
 def _open_chat(conversation_id):
     st.session_state.pending_open = conversation_id
@@ -16,6 +18,15 @@ def _delete_chat(conversation_id, user_id):
     database.delete_conversation(conversation_id, user_id)
     if st.session_state.get("conversation_id") == conversation_id:
         st.session_state.pop("conversation_id", None)
+
+
+def _load(function_name, user_id):
+    """The result of a read, or None after showing why it failed (an error must not look like an empty list)."""
+    out = chat_functions.call_function(function_name, {}, user_id)
+    if out.get("ok"):
+        return out["result"]
+    st.error(LOAD_ERROR)
+    return None
 
 
 def _remove_university(user_id, institution_name, program_name):
@@ -39,32 +50,38 @@ def _quiz_results(user_id):
             with st.expander(report["title"]):
                 st.markdown(report["content"])
                 st.button("Remove", key=f"del_report_{report['id']}", on_click=database.delete_report,
-                          args=(report["id"],))
+                          args=(report["id"], user_id))
 
 
 def _universities(user_id):
-    out = chat_functions.call_function("get_saved_universities", {}, user_id)
-    items = (out.get("result") or {}).get("universities", [])
+    result = _load("get_saved_universities", user_id)
+    if result is None:
+        return
+    items = result.get("universities", [])
     if not items:
         st.caption("Nothing saved yet. Ask the chat to find universities for a degree, then save the ones you like.")
         return
-    grade = out["result"].get("grade_used_200")
+    grade = result.get("grade_used_200")
     if grade is not None:
-        st.caption(f"Compared with your admission average of {grade:.1f}/200. Last year's cut-off does not guarantee this year's.")
+        st.caption(f"Your admission average is {grade:.1f}/200. Where your exam grades allow it, each chance uses that "
+                   "program's own exams and weights. A past cut-off does not guarantee the next one.")
     for i, uni in enumerate(items):
         left, right = st.columns([5, 1])
         chance = h.CHANCE_WORDS.get(uni.get("chance"), "")
         with left:
             st.markdown(f"**{uni['institution_name']}**  \n{uni['program_name']} · {uni.get('region', '')}  \n"
                         f"Last placed: {h.grade_text(uni)}" + (f" · **{chance}**" if chance else ""))
+            if uni.get("not_eligible"):
+                st.caption(f"Below a minimum: {uni['not_eligible']}")
         with right:
             st.button("Remove", key=f"rm_uni_{i}", on_click=_remove_university,
                       args=(user_id, uni["institution_name"], uni["program_name"]), width="stretch")
 
 
 def _grades(user_id):
-    out = chat_functions.call_function("get_saved_grades", {}, user_id)
-    result = out.get("result") or {}
+    result = _load("get_saved_grades", user_id)
+    if result is None:
+        return
     if not result.get("has_grades"):
         st.caption("No grades saved yet. Tell the chat your grades or attach a screenshot, and ask it to save them.")
         return
@@ -106,11 +123,9 @@ def render_saved():
         st.info("Guests can't save anything. Log in or register to keep your quiz results, universities, grades and chats.")
         return
     quizzes, universities, grades, chats = st.tabs(["Quiz results", "Universities", "Grades", "Chats"])
-    with quizzes:
-        _quiz_results(user_id)
-    with universities:
-        _universities(user_id)
-    with grades:
-        _grades(user_id)
-    with chats:
-        _chats(user_id)
+    for tab, draw in ((quizzes, _quiz_results), (universities, _universities), (grades, _grades), (chats, _chats)):
+        with tab:
+            try:
+                draw(user_id)
+            except database.DatabaseReadError:
+                st.error(LOAD_ERROR)

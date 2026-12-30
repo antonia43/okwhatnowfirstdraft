@@ -179,10 +179,14 @@ def _split_maps(content):
 def _saved_pins(user_id):
     ss = st.session_state
     if "saved_pins" not in ss:
-        ss.saved_pins = set()
+        pins = set()
         if not chat_functions.is_guest(user_id):
-            for uni in database.get_saved_universities(user_id) or []:
-                ss.saved_pins.add((uni.get("name", ""), uni.get("program_name", "")))
+            try:
+                saved = database.get_saved_universities(user_id)
+            except database.DatabaseReadError:
+                return pins  # not remembered, so the next click tries again
+            pins.update((uni.get("name", ""), uni.get("program_name", "")) for uni in saved)
+        ss.saved_pins = pins
     return ss.saved_pins
 
 
@@ -193,7 +197,7 @@ def _save_pin(user_id, course_code, institution_name, program_name):
         "save_university", {"course_code": course_code, "institution_name": institution_name}, user_id)
     result = out.get("result") or {}
     if out.get("ok") and (result.get("saved") or result.get("already_saved")):
-        st.session_state.saved_pins.add((institution_name, program_name))
+        _saved_pins(user_id).add((institution_name, program_name))
         st.toast("Saved. You can find it under Saved.")
     else:
         st.toast(out.get("error") or result.get("error") or "That could not be saved.")
@@ -347,7 +351,10 @@ def render_chat():
 
     pending = ss.pop("pending_open", None)
     if pending is not None and not guest:
-        open_conversation(pending, user_id)
+        try:
+            open_conversation(pending, user_id)
+        except database.DatabaseReadError as exc:
+            st.error(str(exc))
 
     st.markdown(WELCOME_HTML, unsafe_allow_html=True)
     st.caption(AI_NOTICE + " " + LOGGING_NOTICE + " See the Privacy page.")
@@ -361,8 +368,8 @@ def render_chat():
         st.error("The AI is not set up yet: the Gemini API key is missing from the app's secrets.")
         return
 
-    # The paperclip in the chat box attaches files (one or several) to the message that is sent with them.
-    entry = st.chat_input("Ask me anything about studying in Portugal, or attach your grades with the paperclip",
+    # The + in the chat box attaches files (one or several) to the message that is sent with them.
+    entry = st.chat_input("Ask me anything about studying in Portugal, or attach your grades with the +",
                           accept_file="multiple", file_type=ACCEPTED_FILES)
     prompt = (entry.text or "").strip() if entry else ""
     attached = list(entry.files) if entry else []
@@ -390,7 +397,7 @@ def render_chat():
         with st.spinner("Thinking..."):
             try:
                 out = chat_engine.run_turn(_adapter(), history, send, user_id, ss.chat_session, images=images)
-            except Exception as exc:
+            except Exception:
                 traceback.print_exc()
                 out = {"text": "I couldn't reach the AI just now. Please try again in a moment.", "events": []}
 
