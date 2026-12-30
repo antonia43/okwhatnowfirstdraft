@@ -172,7 +172,7 @@ def test_degree_quiz_eliminates_down_to_three(env):
     assert "Not a real degree" not in str(out)
 
 
-def test_degree_quiz_never_goes_below_three_and_stops_at_fifteen(env):
+def test_degree_quiz_never_goes_below_three_and_stops_at_twelve(env):
     env.model.eliminate = {"drop all": TECH}
     call(env, "degree_quiz", {"field": "tech"})
     out = call(env, "degree_quiz", {"answer": "drop all"})
@@ -181,11 +181,11 @@ def test_degree_quiz_never_goes_below_three_and_stops_at_fifteen(env):
     env2 = types.SimpleNamespace(model=env.model, session={})
     env.model.eliminate = {}
     call(env2, "degree_quiz", {"field": "tech"})
-    for i in range(14):
+    for i in range(11):
         out = call(env2, "degree_quiz", {"answer": f"meh {i}"})
         assert not out["done"]
     out = call(env2, "degree_quiz", {"answer": "last"})
-    assert out["done"] and out["questions_asked"] == 15 and len(out["top_degrees"]) == 3
+    assert out["done"] and out["questions_asked"] == 12 and len(out["top_degrees"]) == 3
 
 
 def test_degree_quiz_survives_a_bad_elimination_answer(env):
@@ -392,13 +392,13 @@ def test_the_chat_prompt_tells_the_model_to_list_where_each_degree_is_taught():
 def test_no_question_dimension_is_used_twice_in_a_full_quiz(env):
     env.model.eliminate = {}
     call(env, "degree_quiz", {"field": "tech"})
-    for i in range(14):
+    for i in range(11):
         call(env, "degree_quiz", {"answer": f"a{i}"})
     dims = [h["dimension"] for h in env.session["degree_quiz"]["history"]]
-    assert len(dims) == 14
+    assert len(dims) == 11
     for d, (_, limit) in prompts_dims().items():
         assert dims.count(d) <= limit
-    assert dims.count("subfield") == 2 and len(set(dims)) == 13
+    assert dims.count("subfield") == 2 and len(set(dims)) == 10
 
 
 def prompts_dims():
