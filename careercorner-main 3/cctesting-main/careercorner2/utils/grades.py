@@ -110,14 +110,31 @@ def merge_grades_data(existing, update):
 # ---- averages and CIF -------------------------------------------------------
 
 def secondary_average(grades):
-    """Average of all school subject grades above 0, on the 0-20 scale."""
+    """Average of the school grades above 0, on the 0-20 scale.
+
+    Subject grades count one each. A school year the student only gave an overall average for
+    (grades["year_averages"], e.g. {"10th": 13}) counts as that many subjects: the typical number
+    of subjects in the years that have them, or one if no year has any. A year with subject grades
+    ignores its overall average, so nothing is counted twice.
+    """
     values = []
+    counts = []
     for year in YEARS:
+        year_values = []
         for subject, grade in (grades.get(year) or {}).items():
             grade = float(grade)
             if grade > 0:
                 _check_range(grade, SCALE_20)
-                values.append(grade)
+                year_values.append(grade)
+        values.extend(year_values)
+        if year_values:
+            counts.append(len(year_values))
+    weight = max(1, round(sum(counts) / len(counts))) if counts else 1
+    for year, grade in (grades.get("year_averages") or {}).items():
+        grade = float(grade)
+        if grade > 0 and not (grades.get(year) or {}) and year in YEARS:
+            _check_range(grade, SCALE_20)
+            values.extend([grade] * weight)
     return sum(values) / len(values) if values else 0.0
 
 
