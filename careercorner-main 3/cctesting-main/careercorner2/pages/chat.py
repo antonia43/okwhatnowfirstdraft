@@ -226,6 +226,9 @@ def _render_message(index, message, user_id, is_last=False):
             line = h.sources_line(h.sources_for(message.get("events", [])))
             if line:
                 st.caption(line)
+            used = h.functions_line(message.get("events", []))
+            if used:
+                st.caption(used)
             if is_last:
                 buttons = h.follow_up_buttons(message.get("events", []))
                 if buttons:
