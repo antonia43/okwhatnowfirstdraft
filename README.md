@@ -261,6 +261,123 @@ The app tells students at login and in the chat that they are talking to an AI s
 - Data: DGES first-phase placement results and entrance requirements (dges.gov.pt); degree descriptions from the public pages of Universidade de Lisboa, NOVA FCT and Universidade do Porto, kept with their source links.
 - Libraries and services: Streamlit, Google Gemini through the `google-genai` SDK, Langfuse, Folium, Neon Postgres, and the others pinned in `pyproject.toml`.
 - Earlier version: the app grew from our own first draft, "Career Corner".
+
+
+## Architecture
+
+Okay, now what? is a Streamlit app. One chat screen talks to a Gemini model. The model calls functions, the functions read the data, and the answer is built from what they return.
+
+```mermaid
+flowchart LR
+    S[Student] --> UI[pages/chat.py<br/>Streamlit chat and map]
+    UI --> E[services/chat_engine.py<br/>run_turn]
+    E <--> G[Gemini<br/>gemini-3.8-flash]
+    E --> D[services/chat_functions.py<br/>call_function]
+    D --> F[22 functions<br/>services/*_functions.py]
+    F --> Q[services/gemini_client.py<br/>transcripts, quizzes, web search]
+    Q <--> G
+    E --> C[config/<br/>models, prompts, schemas]
+    Q --> C
+    F --> DATA[(CSV and JSON files<br/>in data/)]
+    F --> DB[(Postgres or SQLite<br/>saved items, chats)]
+    E -. traces .-> L[Langfuse]
+    UI --> DB
+```
+
+**Layers**
+
+| Layer | Files | Its one job |
+|---|---|---|
+| UI | `zapp.py`, `pages/` | Draw the screen and pass the student's message on. It builds no prompt and decides nothing about the answer |
+| Service | `services/chat_engine.py`, `services/chat_functions.py`, `services/*_functions.py` | Run the conversation loop, decide which function runs, enforce the rules (guests, user id), build prompts from `config/` |
+| AI | `GeminiAdapter` in `services/chat_engine.py`, `services/gemini_client.py` | Talk to Gemini: send, retry, return text and token counts |
+| Tools | `services/*_functions.py` over `utils/` | Read and change the data: DGES tables, grades, the database |
+| Configuration | `config/models.py`, `config/prompts.py`, `config/schemas.py` | Model names and temperatures, every prompt text, every answer shape |
+
+**Key design decisions**
+
+- **Facts come from functions, not from the model.** The system prompt forbids inventing grades, universities or deadlines. A degree description must come from the stored university pages.
+- **The model never chooses who the user is.** The dispatcher sets `user_id` itself and refuses saving functions for guests.
+- **The chat engine does not import Streamlit.** The whole loop is tested with a fake model, and the same functions could serve a second front end.
+- **Everything configurable is in `config/`.** Changing the model means editing one line.
+
+The full description is in `docs/ARCHITECTURE.md`, and every function is described in `docs/TOOLS.md`.
+
+## Installation & Setup
+
+### Prerequisites
+- Python 3.11 to 3.13
+- [uv](https://docs.astral.sh/uv/) (or pip)
+- A Google Gemini API key from https://aistudio.google.com/ (required)
+- Optional: a Neon Postgres connection string, Langfuse keys, Google sign-in credentials
+
+### Installation Steps
+
+1. Clone the repository:
+```bash
+git clone https://github.com/antonia43/okwhatnowfirstdraft
+cd okwhatnowfirstdraft
+```
+
+2. Install dependencies:
+```bash
+uv sync                          # installs the exact versions in uv.lock
+# or: pip install -r requirements.txt
+```
+
+3. Set up environment variables:
+```bash
+cp .env.example .env
+# Edit .env with your API keys
+```
+
+**Required environment variables:**
+```
+GEMINI_API_KEY=your_gemini_api_key_here      # GOOGLE_API_KEY also works
+```
+
+**Optional environment variables:**
+```
+DATABASE_URL=your_postgres_connection_string  # without it the app uses a local SQLite file
+LANGFUSE_PUBLIC_KEY=your_langfuse_public_key
+LANGFUSE_SECRET_KEY=your_langfuse_secret_key
+LANGFUSE_HOST=https://cloud.langfuse.com
+GOOGLE_CLIENT_ID=your_google_client_id        # "Sign in with Google"; email login works without it
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+REDIRECT_URI=http://localhost:8501
+```
+Without Langfuse keys the app runs without tracing. On Streamlit Community Cloud, put the same names in the app's Secrets.
+
+4. Run the application:
+```bash
+cd "careercorner-main 3/cctesting-main/careercorner2"
+uv run streamlit run zapp.py      # or: streamlit run zapp.py
+```
+
+5. Run the tests (from the same folder, no key needed):
+```bash
+uv run python -m pytest -q       # with pip: pip install pytest, then python -m pytest -q
+uv run python scripts/run_eval.py      # the 30-question evaluation set, against the real model (needs the key)
+```
+
+All dependencies are pinned to exact versions: the direct ones in `pyproject.toml`, and every package in `uv.lock` and `requirements.txt`.
+
+## Usage
+
+Open the live app or your local address (http://localhost:8501), and choose "Continue as guest" or sign in with email or Google. Guests can chat but cannot save anything.
+
+1. Navigate to the Chat page. The menu also has Saved and Privacy.
+2. Type a question in Portuguese or English, or attach a screenshot or PDF of your grades with the "+" in the chat box.
+3. Talk to the assistant. Some examples:
+   - "What was the cut-off for Psicologia at ULisboa?"
+   - "Which exams do I need for Enfermagem at UPorto?"
+   - "My admission grade is 155. Can I get into IST?"
+   - "What if I can't get in?"
+   - "Show me Informática in Lisbon"
+   - "What is Geologia about?"
+   - "I'd like to do the degree quiz"
+4. View the results: the answer, the sources line, a "Functions used" line that names the functions the assistant called, follow-up buttons and, when asked, the map. Signed-in students can save grades, quiz results and universities, and open them later on the Saved page.
+5. To remove your data, use "Delete my account and data" on the Privacy page.
 - No code was taken from other projects. The code is our own, apart from the libraries above.
 
 ## License
